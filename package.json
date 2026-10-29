@@ -9,7 +9,8 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint:forge": "forge lint",
-    "verify": "npm run typecheck && npm test"
+    "verify": "npm run typecheck && npm test && npm run lint:offline",
+    "lint:offline": "node scripts/forge-offline-lint.cjs"
   },
   "dependencies": {
     "@forge/api": "^8.4.0",
@@ -30,7 +31,8 @@
     "node": "^24.22.2",
     "sql.js": "^1.15.2",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.2.7",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": ">=22"

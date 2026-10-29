@@ -479,6 +479,24 @@ export async function recentAudit(db: Db, limit = 30): Promise<AuditEntry[]> {
 
 // ---------- reset ----------
 
+/** Delete everything Tripwire stored about the given pages and issues (sample workspace reset). */
+export async function purgeSample(db: Db, pageIds: string[], issueIds: string[]): Promise<void> {
+  if (pageIds.length) {
+    const ruleIds = (await db.select<{ id: string }>(`SELECT id FROM rules WHERE page_id IN (${placeholders(pageIds.length)})`, pageIds)).map((r) => r.id);
+    if (ruleIds.length) {
+      await db.execute(`DELETE FROM violations WHERE rule_id IN (${placeholders(ruleIds.length)})`, ruleIds);
+      await db.execute(`DELETE FROM waivers WHERE rule_id IN (${placeholders(ruleIds.length)})`, ruleIds);
+    }
+    await db.execute(`DELETE FROM rules WHERE page_id IN (${placeholders(pageIds.length)})`, pageIds);
+    await db.execute(`DELETE FROM pages WHERE page_id IN (${placeholders(pageIds.length)})`, pageIds);
+  }
+  if (issueIds.length) {
+    await db.execute(`DELETE FROM violations WHERE issue_id IN (${placeholders(issueIds.length)})`, issueIds);
+    await db.execute(`DELETE FROM waivers WHERE issue_id IN (${placeholders(issueIds.length)})`, issueIds);
+    await db.execute(`DELETE FROM issue_checks WHERE issue_id IN (${placeholders(issueIds.length)})`, issueIds);
+  }
+}
+
 export async function wipeAll(db: Db): Promise<void> {
   for (const t of ['rules', 'violations', 'waivers', 'pages', 'issue_checks', 'audit']) {
     await db.execute(`DELETE FROM ${t}`);

@@ -1,0 +1,287 @@
+# Tripwire: turn the constraints in Confluence decision records into live tripwires on Jira work.
+# app.id is a placeholder until `forge register` is run (see docs/deploy-checklist.md).
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+    memoryMB: 512
+    architecture: arm64
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+
+modules:
+  # ---------- Jira ----------
+  jira:issuePanel:
+    - key: tripwire-issue-panel
+      resource: issue-panel
+      resolver:
+        function: panel-resolver
+      render: native
+      title: Tripwire
+      icon: resource:rovo-assets;icons/tripwire.svg
+
+  jira:issueContext:
+    - key: tripwire-issue-context
+      resource: issue-panel
+      resolver:
+        function: panel-resolver
+      render: native
+      title: Tripwire
+      label: Tripwire
+      icon: resource:rovo-assets;icons/tripwire.svg
+      dynamicProperties:
+        function: context-props
+
+  jira:workflowValidator:
+    - key: tripwire-ship-gate
+      name: Tripwire ship gate
+      description: Blocks the transition while the work item has open blocking Tripwire violations (reads the tripwire issue property; no LLM).
+      # Must equal VALIDATOR_EXPRESSION in src/jira/validator.ts (enforced by test/manifest.test.ts).
+      expression: "(issue.properties['tripwire']?.open ?? 0) == 0 ? true : 'Tripwire: ' + issue.properties['tripwire'].open + ' open blocking violation' + (issue.properties['tripwire'].open == 1 ? '' : 's') + ((issue.properties['tripwire'].top ?? '') == '' ? '' : ' (' + issue.properties['tripwire'].top + ')') + '. See the Tripwire panel.'"
+      errorMessage: "Tripwire: this work item has open blocking violations. See the Tripwire panel."
+      projectTypes:
+        - company-managed
+        - team-managed
+
+  jira:adminPage:
+    - key: tripwire-admin
+      resource: admin
+      resolver:
+        function: admin-resolver
+      render: native
+      title: Tripwire
+      icon: resource:rovo-assets;icons/tripwire.svg
+
+  # ---------- Confluence ----------
+  confluence:contentBylineItem:
+    - key: tripwire-byline
+      resource: byline
+      resolver:
+        function: confluence-resolver
+      render: native
+      title: Tripwire
+      tooltip: Rules Tripwire enforces from this page
+      icon: resource:rovo-assets;icons/tripwire.svg
+      viewportSize: large
+      dynamicProperties:
+        function: byline-props
+
+  # ---------- Events, queues, schedules ----------
+  trigger:
+    - key: issue-events
+      function: on-issue-event
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+    - key: page-events
+      function: on-page-event
+      events:
+        - avi:confluence:created:page
+        - avi:confluence:updated:page
+        - avi:confluence:added:label
+        - avi:confluence:removed:label
+    - key: app-lifecycle
+      function: on-installed
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+
+  consumer:
+    - key: checks-queue
+      queue: tripwire-checks
+      function: check-consumer
+    - key: pages-queue
+      queue: tripwire-pages
+      function: page-consumer
+
+  scheduledTrigger:
+    - key: hourly-waiver-sweep
+      function: waiver-sweep
+      interval: hour
+
+  sql:
+    - key: main
+      engine: mysql
+
+  llm:
+    - key: tripwire-llm
+      model:
+        - claude
+
+  # ---------- Rovo ----------
+  rovo:agent:
+    - key: tripwire-agent
+      name: Tripwire
+      description: Explains ship-gate blocks, lists the rules from your decision records and checks plans before you build.
+      icon: resource:rovo-assets;icons/tripwire.svg
+      prompt: resource:rovo-assets;prompts/agent.txt
+      conversationStarters:
+        - Why is this work item blocked?
+        - Which rules apply to payments-api?
+        - I'm about to add retries to the card gateway. Is that allowed?
+        - Rewrite this work item so it complies
+      actions:
+        - explain_issue
+        - get_rules
+        - check_plan
+        - propose_rewrite
+      skills:
+        - tripwire-gatekeeper
+
+  rovo:skill:
+    - key: tripwire-gatekeeper
+      source:
+        dir: skills/tripwire-gatekeeper
+      dependencies:
+        tools:
+          - check_plan
+          - get_rules
+          - explain_issue
+
+  rovo:mcp:
+    - key: tripwire-mcp
+      name: Tripwire
+      tools:
+        - check_plan
+        - get_rules
+        - explain_issue
+
+  action:
+    - key: explain_issue
+      name: Explain a Tripwire block
+      function: act-explain
+      actionVerb: GET
+      description: Explain why a Jira work item is blocked by the Tripwire ship gate, with the rule, the decision record passage, the evidence and how to unblock it.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira work item key, for example PAY-1. Defaults to the work item being viewed.
+    - key: get_rules
+      name: Get Tripwire rules
+      function: act-get-rules
+      actionVerb: GET
+      description: List the confirmed engineering rules (from ADRs, specs and post-mortems) that apply to a component, label or keyword. Call this before writing code for a service.
+      inputs:
+        component:
+          title: Component or service
+          type: string
+          required: false
+          description: Jira component or service name, for example payments-api.
+        label:
+          title: Label
+          type: string
+          required: false
+          description: Jira label, for example pii.
+        keyword:
+          title: Keyword
+          type: string
+          required: false
+          description: Free-text keyword, for example retry or logging.
+    - key: check_plan
+      name: Check a plan against Tripwire rules
+      function: act-check-plan
+      actionVerb: GET
+      description: Check a free-text description of planned work ("I'm about to do X") against the confirmed rules and say whether it is allowed, citing the rules and decision records. Call this before implementing a change.
+      inputs:
+        plan:
+          title: Plan
+          type: string
+          required: true
+          description: One or two paragraphs describing the change you are about to make.
+        components:
+          title: Components
+          type: string
+          required: false
+          description: Comma-separated Jira components or services the change touches, for example payments-api, card-gateway.
+        labels:
+          title: Labels
+          type: string
+          required: false
+          description: Comma-separated labels, for example pii, analytics.
+    - key: propose_rewrite
+      name: Propose a compliant rewrite
+      function: act-rewrite
+      actionVerb: GET
+      description: Propose a rewritten summary and description for a blocked Jira work item that keeps its goal but complies with the violated rules. Does not change the issue.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira work item key, for example PAY-1. Defaults to the work item being viewed.
+
+  function:
+    - key: panel-resolver
+      handler: index.panelResolver
+    - key: context-props
+      handler: index.issueContextProperties
+    - key: confluence-resolver
+      handler: index.confluenceResolver
+    - key: byline-props
+      handler: index.bylineProperties
+    - key: admin-resolver
+      handler: index.adminResolver
+    - key: on-issue-event
+      handler: index.onIssueEvent
+    - key: on-page-event
+      handler: index.onPageEvent
+    - key: on-installed
+      handler: index.onInstalled
+    - key: check-consumer
+      handler: index.checkConsumer
+      timeoutSeconds: 600
+    - key: page-consumer
+      handler: index.pageConsumer
+      timeoutSeconds: 600
+    - key: waiver-sweep
+      handler: index.waiverSweep
+      timeoutSeconds: 300
+    - key: act-explain
+      handler: index.explainIssueAction
+    - key: act-get-rules
+      handler: index.getRulesAction
+    - key: act-check-plan
+      handler: index.checkPlanAction
+    - key: act-rewrite
+      handler: index.proposeRewriteAction
+
+resources:
+  - key: issue-panel
+    path: src/frontend/issue-panel.tsx
+  - key: byline
+    path: src/frontend/byline.tsx
+  - key: admin
+    path: src/frontend/admin.tsx
+  - key: rovo-assets
+    path: rovo
+
+permissions:
+  scopes:
+    # Jira: read issues, write the tripwire entity property and comments, seed the sample project, add the validator
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-project
+    - manage:jira-configuration
+    # Confluence: page events, page bodies and labels, permission checks, sample space and pages
+    - read:confluence-content.summary
+    - read:confluence-space.summary
+    - read:confluence-content.permission
+    - write:confluence-content
+    - write:confluence-space
+    - search:confluence
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    # Teamwork Graph (feature-flagged backend; read-only)
+    - read:graph:issue:jira
+    - read:graph:page:confluence
+    - read:graph:pull-request:external
+    - read:graph:user:atlassian
