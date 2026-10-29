@@ -9,8 +9,9 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint:forge": "forge lint",
-    "verify": "npm run typecheck && npm test && npm run lint:offline",
-    "lint:offline": "node scripts/forge-offline-lint.cjs"
+    "verify": "npm run typecheck && npm test && npm run lint:offline && npm run build:offline",
+    "lint:offline": "node scripts/forge-offline-lint.cjs",
+    "build:offline": "node scripts/forge-offline-build.cjs"
   },
   "dependencies": {
     "@forge/api": "^8.4.0",
