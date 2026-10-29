@@ -258,3 +258,28 @@ describe('repository odds and ends', () => {
     expect(await repo.rulesByStatus(ctx.db, ['confirmed', 'proposed'])).toEqual([]);
   });
 });
+
+describe('schema bootstrap', () => {
+  it('runs migrations once when a table is missing, then retries', async () => {
+    const { withSchema } = await import('../src/storage/db');
+    let migrated = 0;
+    let first = true;
+    const flaky = {
+      select: async <T,>() => {
+        if (first) {
+          first = false;
+          throw new Error("Table 'rules' doesn't exist");
+        }
+        return [] as T[];
+      },
+      execute: async () => {
+        throw new Error('syntax error');
+      },
+    };
+    const db = withSchema(flaky, async () => void migrated++);
+    expect(await db.select('SELECT 1')).toEqual([]);
+    expect(migrated).toBe(1);
+    await expect(db.execute('BAD')).rejects.toThrow('syntax error');
+    expect(migrated).toBe(1);
+  });
+});

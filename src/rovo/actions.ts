@@ -7,45 +7,22 @@
  * not see themselves. Inputs come from an LLM and are validated; the issue key from the product context wins.
  */
 import { judgeIssue } from '../check/judge';
-import { IssueSnapshot, mentions, rulesInScope } from '../check/scope';
+import { rulesInScope } from '../check/scope';
 import { pageVersionUrl } from '../confluence/client';
 import { asApp, asUser, ProductRequester } from '../forge/http';
 import { appDeps } from '../forge/runtime';
 import { JiraClient } from '../jira/client';
-import { LlmProvider, ToolSpec, structuredCall } from '../llm/provider';
+import { LlmProvider, structuredCall } from '../llm/provider';
 import type { Rule } from '../rules/schema';
 import { loadSettings } from '../settings';
 import * as repo from '../storage/repo';
 import { siteBaseUrl, visiblePages } from '../resolvers/common';
 import { Source, formatExplain, formatPlanCheck, formatRules } from './format';
+import { ActionPayload, REWRITE_TOOL, filterRules, planSnapshot, resolveIssueKey, text, validateRewrite } from './helpers';
 
 export interface ActionContext {
   principal?: { accountId?: string };
 }
-
-interface ActionPayload {
-  [input: string]: unknown;
-  context?: { jira?: { issueKey?: string | number; projectKey?: string } };
-}
-
-const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]{0,9}-\d{1,9}$/;
-const MAX_PLAN = 8000;
-
-export function resolveIssueKey(payload: ActionPayload): string | null {
-  const fromContext = payload.context?.jira?.issueKey;
-  const input = typeof payload.issueKey === 'string' ? payload.issueKey.trim().toUpperCase() : '';
-  if (input && ISSUE_KEY_RE.test(input)) return input;
-  if (fromContext !== undefined && ISSUE_KEY_RE.test(String(fromContext))) return String(fromContext);
-  return null;
-}
-
-const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const list = (v: unknown) =>
-  text(v, 500)
-    .split(/[,;\n]/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 20);
 
 /** Read as the user; fall back to app + explicit permission check for the invoking account. */
 async function readIssueAs(ctx: ActionContext, key: string) {
@@ -96,18 +73,6 @@ export async function explainIssue(payload: ActionPayload, ctx: ActionContext): 
   return formatExplain(key, violations, rules, sources, check?.checkedAt ?? null);
 }
 
-export function filterRules(rules: Rule[], f: { component?: string; label?: string; keyword?: string }): Rule[] {
-  return rules.filter((r) => {
-    if (f.component && !r.scope.components.some((c) => c.toLowerCase() === f.component!.toLowerCase()) && !mentions(r.statement, f.component)) return false;
-    if (f.label && !r.scope.labels.some((l) => l.toLowerCase() === f.label!.toLowerCase())) return false;
-    if (f.keyword) {
-      const hay = [r.statement, r.quote, ...r.scope.keywords, ...r.scope.components].join(' ');
-      if (!mentions(hay, f.keyword) && !hay.toLowerCase().includes(f.keyword.toLowerCase())) return false;
-    }
-    return true;
-  });
-}
-
 export async function getRules(payload: ActionPayload): Promise<string> {
   const f = { component: text(payload.component, 80) || undefined, label: text(payload.label, 80) || undefined, keyword: text(payload.keyword, 80) || undefined };
   const deps = appDeps();
@@ -115,22 +80,6 @@ export async function getRules(payload: ActionPayload): Promise<string> {
   const sources = await sourcesFor(rules, null);
   const desc = [f.component && `component "${f.component}"`, f.label && `label "${f.label}"`, f.keyword && `"${f.keyword}"`].filter(Boolean).join(' and ') || 'any scope';
   return formatRules(rules.slice(0, 40), sources, desc);
-}
-
-export function planSnapshot(payload: ActionPayload): IssueSnapshot | null {
-  const plan = text(payload.plan, MAX_PLAN);
-  if (plan.length < 5) return null;
-  return {
-    id: 'plan',
-    key: 'PLAN',
-    projectKey: '',
-    summary: text(payload.title, 200) || plan.split('\n')[0].slice(0, 200),
-    description: plan,
-    components: list(payload.components ?? payload.component),
-    labels: list(payload.labels),
-    linkedPageIds: [],
-    linkedPageTitles: [],
-  };
 }
 
 export async function checkPlan(payload: ActionPayload): Promise<string> {
@@ -152,29 +101,6 @@ export async function checkPlan(payload: ActionPayload): Promise<string> {
     },
     sources,
   );
-}
-
-export const REWRITE_TOOL: ToolSpec = {
-  name: 'propose_rewrite',
-  description: 'Propose a compliant version of the work item.',
-  parameters: {
-    type: 'object',
-    additionalProperties: false,
-    required: ['summary', 'description', 'changes'],
-    properties: {
-      summary: { type: 'string' },
-      description: { type: 'string' },
-      changes: { type: 'array', items: { type: 'string' }, description: 'One line per change and the rule it satisfies.' },
-    },
-  },
-};
-
-export function validateRewrite(args: unknown): { summary: string; description: string; changes: string[] } | string {
-  const a = args as Record<string, unknown> | null;
-  if (!a || typeof a.summary !== 'string' || typeof a.description !== 'string') return 'missing summary or description';
-  if (a.summary.trim().length < 5 || a.description.trim().length < 10) return 'rewrite too short';
-  const changes = Array.isArray(a.changes) ? a.changes.filter((c): c is string => typeof c === 'string').slice(0, 10) : [];
-  return { summary: a.summary.trim().slice(0, 255), description: a.description.trim().slice(0, 4000), changes };
 }
 
 export async function proposeRewrite(payload: ActionPayload, ctx: ActionContext, provider?: LlmProvider | null): Promise<string> {
