@@ -16,7 +16,7 @@ const NEGATION_LOOKBEHIND = 4;
 const NEGATION_LOOKAHEAD = 2;
 const NEGATORS = [
   /^not$/, /^no$/, /^never$/, /^don$/, /^dont$/, /^doesn$/, /^didn$/, /^won$/, /^without$/, /^avoid/,
-  /^stop/, /^remov/, /^redact/, /^mask/, /^strip/, /^prevent/, /^forbid/, /^scrub/, /^drop/,
+  /^stop/, /^remov/, /^redact/, /^mask/, /^strip/, /^prevent/, /^forbid/, /^scrub/,
 ];
 
 interface Alt {
@@ -101,7 +101,12 @@ export function matchSignal(text: string, signal: string, tokens = tokenizeText(
     let end = e0;
     let ok = true;
     for (let t = 1; t < positions.length; t++) {
-      const near = positions[t].find(([s, e]) => Math.abs(s - s0) <= WINDOW && Math.abs(e - e0) <= WINDOW);
+      // Pick the occurrence nearest to the anchor so the snippet (and negation check) stays tight.
+      let near: [number, number] | undefined;
+      for (const p of positions[t]) {
+        if (Math.abs(p[0] - s0) > WINDOW || Math.abs(p[1] - e0) > WINDOW) continue;
+        if (!near || Math.abs(p[0] - s0) < Math.abs(near[0] - s0)) near = p;
+      }
       if (!near) {
         ok = false;
         break;

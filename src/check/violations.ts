@@ -165,7 +165,7 @@ export function computeProperty(
   const labels = blocking
     .map((v) => rules.get(v.ruleId))
     .filter((r): r is Rule => !!r)
-    .map((r) => shortRuleLabel(r, 40));
+    .map((r) => shortRuleLabel(r));
   let top = labels.slice(0, 2).join('; ');
   if (labels.length > 2) top += ` +${labels.length - 2} more`;
   return {
