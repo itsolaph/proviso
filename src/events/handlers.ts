@@ -7,7 +7,9 @@ import { checkIssue, expireWaivers } from '../check/service';
 import { forgeQueue, CheckJob, PageJob } from '../forge/queue';
 import { appDeps } from '../forge/runtime';
 import { processPage } from '../rules/service';
-import { loadSettings, projectEnabled } from '../settings';
+import { loadSettings, projectEnabled, sourcePagesCql } from '../settings';
+import { ConfluenceClient } from '../confluence/client';
+import { asApp } from '../forge/http';
 import { runMigrations } from '../storage/forge-sql';
 import * as repo from '../storage/repo';
 import { labelEventRelevant, pageIdFromEvent, shouldCheckOnUpdate, PageEventLike } from './filters';
@@ -66,10 +68,22 @@ export async function pageConsumer(event: AsyncEvent): Promise<void> {
   await processPage(appDeps(), job.pageId, { force: job.force, actor: job.actor });
 }
 
+/**
+ * Hourly: expire waivers, and re-scan recently modified rule-source pages. The rescan is a safety net for
+ * Confluence events (delivery for an optional product is not documented); extraction is idempotent per version.
+ */
 export async function waiverSweep(): Promise<void> {
   await runMigrations();
-  const result = await expireWaivers(appDeps());
+  const deps = appDeps();
+  const result = await expireWaivers(deps);
   if (result.expired || result.failed) console.log(`Tripwire waiver sweep: expired=${result.expired} failed=${result.failed}`);
+  try {
+    const settings = await loadSettings(deps.db);
+    const ids = await new ConfluenceClient(asApp()).searchPageIds(sourcePagesCql(settings, 2), 100);
+    for (const pageId of ids) await forgeQueue.enqueuePage({ pageId });
+  } catch (err) {
+    console.log(`Tripwire page rescan skipped: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 /** Install/upgrade: run schema migrations in a consumer (DDL can be slow; triggers have a short timeout). */

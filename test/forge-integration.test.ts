@@ -379,7 +379,13 @@ describe('event handlers and consumers', () => {
     await seedAll();
     h.pages = [];
     await events.waiverSweep();
+    expect(h.pages).toEqual(['100', '101', '102', '103'].map((pageId) => ({ pageId })));
+    const search = h.app.calls.find((c) => c.url.startsWith('/wiki/rest/api/content/search'));
+    expect(decodeURIComponent(search!.url.replace(/\+/g, ' '))).toContain('lastmodified >= now("-2h")');
+    h.pages = [];
     await events.onInstalled();
     expect(h.pages).toEqual([{ kind: 'migrate' }]);
+    h.app = new FakeHttp(); // search unavailable: the sweep still completes
+    await events.waiverSweep();
   });
 });

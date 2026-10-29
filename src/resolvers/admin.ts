@@ -5,7 +5,7 @@
 import { route } from '@forge/api';
 import Resolver from '@forge/resolver';
 import { ActionError } from '../check/service';
-import { pageUrl } from '../confluence/client';
+import { ConfluenceClient, pageUrl } from '../confluence/client';
 import { JSON_HEADERS, asUser, expectJson } from '../forge/http';
 import { forgeQueue } from '../forge/queue';
 import { appDeps } from '../forge/runtime';
@@ -13,7 +13,7 @@ import { JiraClient } from '../jira/client';
 import { VALIDATOR_EXPRESSION } from '../jira/validator';
 import { MANUAL_GATE_STEPS, installGate } from '../jira/workflow';
 import { retryStep, resetSeed, runNextStep, seedView, loadSeed, StepId, STEPS } from '../seed/run';
-import { ALLOWED_MODELS, loadSettings, saveSettings } from '../settings';
+import { ALLOWED_MODELS, loadSettings, saveSettings, sourcePagesCql } from '../settings';
 import * as repo from '../storage/repo';
 import { AdminData, RuleStatus } from '../shared/types';
 import { ResolverRequest, envelope, isJiraAdmin, requireAccount, siteBaseUrl, str } from './common';
@@ -140,13 +140,7 @@ resolver.define('rescanPages', async (req) =>
     await requireAdmin(req as unknown as ResolverRequest);
     const deps = appDeps();
     const settings = await loadSettings(deps.db);
-    const cql = `type = page AND label in (${settings.labels.map((l) => `"${l.replace(/"/g, '')}"`).join(', ')})`;
-    const params = new URLSearchParams({ cql, limit: '100' });
-    const body = await expectJson<{ results?: Array<{ id: string }> }>(
-      await asUser().requestConfluence(route`/wiki/rest/api/content/search?${params}`, { headers: JSON_HEADERS }),
-      'Search pages',
-    );
-    const ids = (body.results ?? []).map((r) => String(r.id));
+    const ids = await new ConfluenceClient(asUser()).searchPageIds(sourcePagesCql(settings), 100);
     for (const id of ids) await forgeQueue.enqueuePage({ pageId: id, force: false });
     return { queued: ids.length };
   }),

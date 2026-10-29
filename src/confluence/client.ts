@@ -69,6 +69,14 @@ export class ConfluenceClient implements ConfluencePort {
     return (body.results ?? []).map((l) => l.name.toLowerCase());
   }
 
+  /** CQL search for page ids (used by the hourly rescan and the admin "Rescan" button). */
+  async searchPageIds(cql: string, limit = 100): Promise<string[]> {
+    const params = new URLSearchParams({ cql, limit: String(limit) });
+    const res = await this.http.requestConfluence(route`/wiki/rest/api/content/search?${params}`, { headers: JSON_HEADERS });
+    const body = await expectJson<{ results?: Array<{ id: string }> }>(res, 'Search pages');
+    return (body.results ?? []).map((r) => String(r.id));
+  }
+
   async spaceKey(spaceId: string): Promise<string> {
     const res = await this.http.requestConfluence(route`/wiki/api/v2/spaces/${spaceId}`, { headers: JSON_HEADERS });
     if (!res.ok) return '';

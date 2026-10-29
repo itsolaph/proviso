@@ -58,6 +58,12 @@ export function projectEnabled(projectKey: string, settings: Settings): boolean 
   return settings.projectKeys.length === 0 || settings.projectKeys.includes(projectKey.toUpperCase());
 }
 
+/** CQL for rule-source pages; `sinceHours` limits it to recently modified pages. */
+export function sourcePagesCql(settings: Settings, sinceHours?: number): string {
+  const labels = settings.labels.map((l) => `"${l.replace(/"/g, '')}"`).join(', ');
+  return `type = page AND label in (${labels})${sinceHours ? ` AND lastmodified >= now("-${Math.max(1, Math.floor(sinceHours))}h")` : ''}`;
+}
+
 export async function loadSettings(db: Db): Promise<Settings> {
   return normaliseSettings(await getSetting<unknown>(db, 'settings', {}));
 }
