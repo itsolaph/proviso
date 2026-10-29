@@ -1,5 +1,5 @@
 /**
- * Shared UI Kit helpers for Tripwire frontends.
+ * Shared UI Kit helpers for Proviso frontends.
  */
 import React from 'react';
 import { Box, Inline, Lozenge, Text, xcss } from '@forge/react';
@@ -21,7 +21,7 @@ type Envelope<T> = { ok: true; data: T } | { ok: false; error: string; fieldErro
 export async function call<T>(name: string, payload: Record<string, unknown> = {}): Promise<T> {
   const raw = (await invoke(name, payload)) as Envelope<T> | { body: Envelope<T> };
   const env = raw && typeof raw === 'object' && 'body' in raw ? raw.body : (raw as Envelope<T>);
-  if (!env) throw new CallError('No response from Tripwire.');
+  if (!env) throw new CallError('No response from Proviso.');
   if (!env.ok) throw new CallError(env.error, env.fieldErrors);
   return env.data;
 }

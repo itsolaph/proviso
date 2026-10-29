@@ -115,7 +115,7 @@ describe('entity property', () => {
  * Test-only: the evaluated string is the app's own constant, never external input.
  */
 function evalGate(property: unknown): unknown {
-  const issue = { key: 'PAY-1', properties: { tripwire: property ?? null } as Record<string, unknown> };
+  const issue = { key: 'PAY-1', properties: { proviso: property ?? null } as Record<string, unknown> };
   return new Function('issue', `return (${VALIDATOR_EXPRESSION});`)(issue);
 }
 
@@ -129,16 +129,16 @@ describe('validator expression', () => {
   it('fails with a readable message that matches gateMessage()', () => {
     const p = { v: 1, open: 2, warn: 0, review: 0, waived: 0, top: 'ADR-007.1 PII logging; SPEC-004.1 flags', checkedAt: NOW, rulesVersion: 1 };
     const msg = evalGate(p);
-    expect(msg).toBe('Tripwire: 2 open blocking violations (ADR-007.1 PII logging; SPEC-004.1 flags). See the Tripwire panel.');
+    expect(msg).toBe('Proviso: 2 open blocking violations (ADR-007.1 PII logging; SPEC-004.1 flags). See the Proviso panel.');
     expect(gateMessage(p)).toBe(msg);
-    expect(evalGate({ ...p, open: 1, top: '' })).toBe('Tripwire: 1 open blocking violation. See the Tripwire panel.');
-    expect(gateMessage({ ...p, open: 1, top: '' })).toBe('Tripwire: 1 open blocking violation. See the Tripwire panel.');
+    expect(evalGate({ ...p, open: 1, top: '' })).toBe('Proviso: 1 open blocking violation. See the Proviso panel.');
+    expect(gateMessage({ ...p, open: 1, top: '' })).toBe('Proviso: 1 open blocking violation. See the Proviso panel.');
     expect(gateMessage(null)).toBeNull();
   });
 
   it('uses only null-safe access and no unsupported operators', () => {
     expect(VALIDATOR_EXPRESSION).not.toMatch(/===|!==|=>|\bfunction\b|\bnew\b/);
-    expect(VALIDATOR_EXPRESSION).toContain("issue.properties['tripwire']?.open ?? 0");
+    expect(VALIDATOR_EXPRESSION).toContain("issue.properties['proviso']?.open ?? 0");
     // At most 10 "expensive operations" (entity property reads) per evaluation.
     expect(VALIDATOR_EXPRESSION.match(/issue\.properties/g)!.length).toBeLessThanOrEqual(10);
   });

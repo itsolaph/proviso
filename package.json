@@ -1,8 +1,8 @@
 {
-  "name": "tripwire",
+  "name": "proviso",
   "version": "1.0.0",
   "private": true,
-  "description": "Turns the constraints inside Confluence ADRs, specs and post-mortems into live tripwires on Jira work. Atlassian Forge app.",
+  "description": "Turns the constraints inside Confluence ADRs, specs and post-mortems into live checks on Jira work. Atlassian Forge app.",
   "license": "MIT",
   "scripts": {
     "test": "vitest run",

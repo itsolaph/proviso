@@ -5,8 +5,8 @@
 import { Queue } from '@forge/events';
 import type { CheckRequest, QueuePort } from '../ports';
 
-export const CHECK_QUEUE = 'tripwire-checks';
-export const PAGE_QUEUE = 'tripwire-pages';
+export const CHECK_QUEUE = 'proviso-checks';
+export const PAGE_QUEUE = 'proviso-pages';
 export const MAX_EVENTS_PER_PUSH = 50;
 
 export interface CheckJob {

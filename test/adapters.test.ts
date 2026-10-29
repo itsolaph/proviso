@@ -104,8 +104,8 @@ describe('Jira client', () => {
       .on('jira', 'GET', /^\/rest\/api\/3\/issue\/PAY-1\?fields=/, { body: { id: '1', key: 'PAY-1', fields: { summary: 's', project: { key: 'PAY' } } } })
       .on('jira', 'GET', /^\/rest\/api\/3\/issue\/PAY-1\/remotelink$/, { body: [] })
       .on('jira', 'GET', /^\/rest\/api\/3\/issue\/PAY-9\?/, { status: 404 })
-      .on('jira', 'PUT', /properties\/tripwire$/, { status: 201 })
-      .on('jira', 'GET', /PAY-1\/properties\/tripwire$/, { body: { key: 'tripwire', value: { open: 1 } } })
+      .on('jira', 'PUT', /properties\/proviso$/, { status: 201 })
+      .on('jira', 'GET', /PAY-1\/properties\/proviso$/, { body: { key: 'proviso', value: { open: 1 } } })
       .on('jira', 'POST', /\/comment$/, { status: 201, body: {} })
       .on('jira', 'GET', /^\/rest\/api\/3\/search\/jql\?/, (_m, _b, url) =>
         url.includes('nextPageToken') ? { body: { issues: [{ id: 3, key: 'A-3' }] } } : { body: { issues: [{ id: 1, key: 'A-1' }, { id: 2, key: 'A-2' }], nextPageToken: 't' } },
@@ -114,10 +114,10 @@ describe('Jira client', () => {
     const jira = new JiraClient(http);
     expect((await jira.getIssue('PAY-1'))?.summary).toBe('s');
     expect(await jira.getIssue('PAY-9')).toBeNull();
-    await jira.setIssueProperty('PAY-1', 'tripwire', { open: 1 });
+    await jira.setIssueProperty('PAY-1', 'proviso', { open: 1 });
     expect(http.calls.find((c) => c.method === 'PUT')?.body).toEqual({ open: 1 });
-    expect(await jira.getIssueProperty('PAY-1', 'tripwire')).toEqual({ open: 1 });
-    expect(await jira.getIssueProperty('PAY-2', 'tripwire')).toBeNull();
+    expect(await jira.getIssueProperty('PAY-1', 'proviso')).toEqual({ open: 1 });
+    expect(await jira.getIssueProperty('PAY-2', 'proviso')).toBeNull();
     await jira.addComment('PAY-1', { type: 'doc' });
     expect(await jira.searchIssues('project = A', 10)).toEqual([
       { id: '1', key: 'A-1' },
@@ -158,8 +158,8 @@ describe('Confluence client', () => {
   });
 });
 
-const GATE_ID = 'ari:cloud:ecosystem::extension/app/env/static/tripwire-ship-gate';
-const RULE = { id: GATE_ID, name: 'Tripwire ship gate', ruleKey: 'forge:expression-validator', ruleType: 'Validator' };
+const GATE_ID = 'ari:cloud:ecosystem::extension/app/env/static/proviso-ship-gate';
+const RULE = { id: GATE_ID, name: 'Proviso ship gate', ruleKey: 'forge:expression-validator', ruleType: 'Validator' };
 const READ: WorkflowReadResponse = {
   statuses: [
     { id: '1', name: 'To Do', statusCategory: 'TODO', statusReference: 's1' },
@@ -185,7 +185,7 @@ const READ: WorkflowReadResponse = {
 describe('ship gate workflow setup', () => {
   it('finds the gate rule by module key or name', () => {
     expect(findGateRule([{ id: 'x', name: 'Other', ruleKey: 'k', ruleType: 'Condition' }, RULE])).toBe(RULE);
-    expect(findGateRule([{ ...RULE, id: 'other-id' }])?.name).toBe('Tripwire ship gate');
+    expect(findGateRule([{ ...RULE, id: 'other-id' }])?.name).toBe('Proviso ship gate');
     expect(findGateRule(undefined)).toBeNull();
   });
 

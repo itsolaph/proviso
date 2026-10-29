@@ -28,7 +28,7 @@ import { buildScopeJql } from './jql';
 import { rulesInScope } from './scope';
 import {
   PROPERTY_KEY,
-  TripwireProperty,
+  ProvisoProperty,
   Violation,
   applyWrites,
   computeProperty,
@@ -40,7 +40,7 @@ import { Waiver, WaiverInput, expiryComment, todayUtc, validateWaiverInput } fro
 export interface CheckOutcome {
   issueKey: string;
   skipped?: 'not_found' | 'project_disabled';
-  property?: TripwireProperty;
+  property?: ProvisoProperty;
   inScope: number;
 }
 
@@ -101,7 +101,7 @@ export async function checkIssue(deps: Deps, issueIdOrKey: string): Promise<Chec
 }
 
 /** Recompute and publish the entity property from stored violations, without re-judging. */
-export async function refreshProperty(deps: Deps, issueId: string): Promise<TripwireProperty> {
+export async function refreshProperty(deps: Deps, issueId: string): Promise<ProvisoProperty> {
   const now = iso(deps.now());
   const all = await violationsForIssue(deps.db, issueId);
   const rules = new Map((await rulesByIds(deps.db, [...new Set(all.map((v) => v.ruleId))])).map((r) => [r.id, r]));
@@ -213,7 +213,7 @@ export async function expireWaivers(deps: Deps): Promise<{ expired: number; fail
         const label = rule ? shortRuleLabel(rule, 80) : v.ruleKey;
         await deps.jira.addComment(v.issueId, expiryComment(w, label));
       }
-      await audit(deps.db, 'tripwire', 'waiver.expire', w.violationId, { issue: w.issueKey, owner: w.ownerAccountId }, now);
+      await audit(deps.db, 'proviso', 'waiver.expire', w.violationId, { issue: w.issueKey, owner: w.ownerAccountId }, now);
       expired++;
     } catch {
       failed++;

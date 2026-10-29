@@ -5,14 +5,14 @@
 
 export const SAMPLE_SPACE = {
   key: 'TWDEMO',
-  name: 'Tripwire Demo: Payments Platform',
-  description: 'Sample architecture decisions, specs and post-mortems created by Tripwire.',
+  name: 'Proviso Demo: Payments Platform',
+  description: 'Sample architecture decisions, specs and post-mortems created by Proviso.',
 };
 
 export const SAMPLE_PROJECT = {
   key: 'PAY',
-  name: 'Payments Platform (Tripwire demo)',
-  description: 'Sample project created by Tripwire. Some issues break the team’s documented decisions on purpose.',
+  name: 'Payments Platform (Proviso demo)',
+  description: 'Sample project created by Proviso. Some issues break the team’s documented decisions on purpose.',
   components: [
     { name: 'payments-api', description: 'Charges, refunds and payment status API.' },
     { name: 'auth-worker', description: 'Background worker for sessions and token revocation.' },

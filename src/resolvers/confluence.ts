@@ -124,10 +124,10 @@ resolver.define('reviewRule', async (req) =>
 
 export const handler = resolver.getDefinitions();
 
-/** `dynamicProperties` for the byline item: a compact live title, e.g. "Tripwire · 3 rules · 1 to review". */
+/** `dynamicProperties` for the byline item: a compact live title, e.g. "Proviso · 3 rules · 1 to review". */
 export async function bylineProperties(payload: { extension?: { content?: { id?: string | number } } }) {
   const pageId = payload?.extension?.content?.id;
-  const base = { title: 'Tripwire', tooltip: 'Rules Tripwire enforces from this page' };
+  const base = { title: 'Proviso', tooltip: 'Rules Proviso enforces from this page' };
   if (!pageId) return base;
   try {
     const rules = await repo.rulesForPage(appDeps().db, String(pageId));
@@ -136,7 +136,7 @@ export async function bylineProperties(payload: { extension?: { content?: { id?:
     if (!live && !review) return base;
     const parts = [`${live} rule${live === 1 ? '' : 's'} enforced`];
     if (review) parts.push(`${review} to review`);
-    return { title: `Tripwire · ${parts.join(' · ')}`, tooltip: 'Review the rules Tripwire extracted from this page' };
+    return { title: `Proviso · ${parts.join(' · ')}`, tooltip: 'Review the rules Proviso extracted from this page' };
   } catch {
     return base;
   }

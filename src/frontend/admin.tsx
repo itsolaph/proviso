@@ -148,7 +148,7 @@ function GetStarted({ data, reload }: { data: AdminData; reload: () => Promise<v
       <Stack space="space.100">
         <Heading size="medium">Build with context. Ship with confidence.</Heading>
         <Text>
-          Tripwire reads the constraints in your Confluence decision records (pages labelled adr, spec or postmortem), lets
+          Proviso reads the constraints in your Confluence decision records (pages labelled adr, spec or postmortem), lets
           the page owners confirm them, and checks every Jira work item against them. A workflow validator closes the
           ship gate while blocking violations are open.
         </Text>
@@ -205,7 +205,7 @@ function GetStarted({ data, reload }: { data: AdminData; reload: () => Promise<v
           {seed.complete && (
             <SectionMessage appearance="success" title="Your sample workspace is ready">
               <Stack space="space.100">
-                <Text>{`Open ${seed.heroIssueKey ?? 'the first work item'} and try to move it to Done. The ship gate stops it and the Tripwire panel shows the decision record it breaks.`}</Text>
+                <Text>{`Open ${seed.heroIssueKey ?? 'the first work item'} and try to move it to Done. The ship gate stops it and the Proviso panel shows the decision record it breaks.`}</Text>
                 {hero && (
                   <Link href={hero} openNewTab>
                     {`Open ${seed.heroIssueKey}`}
@@ -226,8 +226,8 @@ function GetStarted({ data, reload }: { data: AdminData; reload: () => Promise<v
         <Stack space="space.150">
           <Heading size="small">Ship gate</Heading>
           <Text>
-            The "Tripwire ship gate" workflow validator blocks a transition while the work item has open blocking violations.
-            It only reads the tripwire issue property, so it is instant and never calls an LLM.
+            The "Proviso ship gate" workflow validator blocks a transition while the work item has open blocking violations.
+            It only reads the proviso issue property, so it is instant and never calls an LLM.
           </Text>
           <Inline space="space.100" alignBlock="end">
             <Stack space="space.050">
@@ -257,7 +257,7 @@ function GetStarted({ data, reload }: { data: AdminData; reload: () => Promise<v
               <ModalTitle appearance="danger">Reset the sample workspace?</ModalTitle>
             </ModalHeader>
             <ModalBody>
-              <Text>{`This permanently deletes the ${seed.projectKey ?? 'sample'} project, the ${seed.spaceKey ?? 'sample'} space and Tripwire’s data about them. Your other projects and rules are not touched.`}</Text>
+              <Text>{`This permanently deletes the ${seed.projectKey ?? 'sample'} project, the ${seed.spaceKey ?? 'sample'} space and Proviso’s data about them. Your other projects and rules are not touched.`}</Text>
             </ModalBody>
             <ModalFooter>
               <Button appearance="subtle" onClick={() => setConfirmReset(false)}>
@@ -296,7 +296,7 @@ function RulesTab({ data }: { data: AdminData }) {
   }));
   return (
     <Stack space="space.150">
-      <Text>Rules are reviewed on their Confluence page (open the page and click Tripwire in the byline). Only enforced rules are checked.</Text>
+      <Text>Rules are reviewed on their Confluence page (open the page and click Proviso in the byline). Only enforced rules are checked.</Text>
       <DynamicTable head={head} rows={rows} rowsPerPage={20} emptyView={<Text>No rules yet. Label a decision record or create the sample workspace.</Text>} />
     </Stack>
   );
@@ -420,10 +420,10 @@ function App() {
     load();
   }, [load]);
 
-  if (!data && !error) return <Spinner label="Loading Tripwire" />;
-  if (!data) return <SectionMessage appearance="error" title="Tripwire could not load">{error}</SectionMessage>;
+  if (!data && !error) return <Spinner label="Loading Proviso" />;
+  if (!data) return <SectionMessage appearance="error" title="Proviso could not load">{error}</SectionMessage>;
   return (
-    <Tabs id="tripwire-admin">
+    <Tabs id="proviso-admin">
       <TabList>
         <Tab>Get started</Tab>
         <Tab>{`Rules (${data.stats.rules.confirmed + data.stats.rules.proposed})`}</Tab>

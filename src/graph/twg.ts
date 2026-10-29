@@ -19,21 +19,21 @@ export const userIdFromAri = (ari: string) => {
   return m ? m[1] : null;
 };
 
-export const PR_QUERY_DETAILED = `query tripwire_issuePullRequests($id: ID!) {
+export const PR_QUERY_DETAILED = `query proviso_issuePullRequests($id: ID!) {
   jiraWorkItemLinkedExternalPullRequests(id: $id, first: 25) {
     edges { node { __typename ... on ExternalPullRequest { id displayName url status } } }
     pageInfo { hasNextPage }
   }
 }`;
 
-export const PR_QUERY_COUNT = `query tripwire_issuePullRequestCount($id: ID!) {
+export const PR_QUERY_COUNT = `query proviso_issuePullRequestCount($id: ID!) {
   jiraWorkItemLinkedExternalPullRequests(id: $id, first: 25) {
     edges { node { __typename } }
     pageInfo { hasNextPage }
   }
 }`;
 
-export const OWNERS_QUERY = `query tripwire_pageOwners($id: ID!) {
+export const OWNERS_QUERY = `query proviso_pageOwners($id: ID!) {
   confluencePageOwners(id: $id, first: 10) {
     edges { node { __typename ... on AtlassianUser { id } } }
   }

@@ -1,7 +1,7 @@
 /**
  * Deterministic rule extraction from a "Constraints" section of a Confluence page.
  *
- * Recognised layouts, under a heading whose text contains Constraints / Invariants / Rules / Guardrails / Tripwires:
+ * Recognised layouts, under a heading whose text contains Constraints / Invariants / Rules / Guardrails / Provisos / Tripwires:
  *  1. A table with a header row. Columns are matched by name:
  *     ID | Rule (or Constraint, Statement) | Severity | Scope | Violation signals | Compliant when
  *  2. A bullet list. Each item may start with "MUST" / "MUST NOT" (block) or "SHOULD" / "SHOULD NOT" (warn),
@@ -13,7 +13,7 @@
 import { Block } from '../confluence/storage-format';
 import { RuleDraft, RuleScope, emptyScope, normaliseScope, parseSeverity, sanitiseKey, validateDraft } from './schema';
 
-const SECTION_RE = /\b(constraints?|invariants?|rules|guardrails?|tripwires?|non-negotiables?)\b/i;
+const SECTION_RE = /\b(constraints?|invariants?|rules|guardrails?|tripwires?|provisos?|non-negotiables?)\b/i;
 
 type Column = 'key' | 'statement' | 'severity' | 'scope' | 'signals' | 'requires' | 'components' | 'labels' | 'keywords';
 

@@ -101,7 +101,7 @@ export class FakeJira implements JiraPort {
     this.properties.set(`${id}/${key}`, value as Record<string, unknown>);
   }
   property(id: string) {
-    return this.properties.get(`${id}/tripwire`) as Record<string, unknown> | undefined;
+    return this.properties.get(`${id}/proviso`) as Record<string, unknown> | undefined;
   }
   async addComment(issue: string, body: unknown) {
     this.comments.push({ issue, body });

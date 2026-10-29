@@ -28,14 +28,14 @@ export async function envelope<T>(fn: () => Promise<T>): Promise<Envelope<T>> {
     return { ok: true, data: await fn() };
   } catch (err) {
     if (err instanceof ActionError) return { ok: false, error: err.message, fieldErrors: err.fieldErrors };
-    console.error('Tripwire resolver error', err instanceof Error ? err.message : String(err));
+    console.error('Proviso resolver error', err instanceof Error ? err.message : String(err));
     return { ok: false, error: err instanceof Error ? err.message : 'Something went wrong.' };
   }
 }
 
 export function requireAccount(req: ResolverRequest): string {
   const id = req.context.accountId;
-  if (!id) throw new ActionError('Sign in to use Tripwire.');
+  if (!id) throw new ActionError('Sign in to use Proviso.');
   return id;
 }
 
@@ -47,7 +47,7 @@ export function issueFromContext(req: ResolverRequest): { id: string; key: strin
 
 export function contentIdFromContext(req: ResolverRequest): string {
   const id = req.context.extension?.content?.id;
-  if (!id) throw new ActionError('Open Tripwire from a Confluence page.');
+  if (!id) throw new ActionError('Open Proviso from a Confluence page.');
   return String(id);
 }
 

@@ -35,11 +35,11 @@ export interface Violation {
   waiverId: string | null;
 }
 
-export const PROPERTY_KEY = 'tripwire';
+export const PROPERTY_KEY = 'proviso';
 export const PROPERTY_SCHEMA_VERSION = 1;
 
-/** Shape of the `tripwire` issue entity property (kept small: Jira caps property values at 32 KB). */
-export interface TripwireProperty {
+/** Shape of the `proviso` issue entity property (kept small: Jira caps property values at 32 KB). */
+export interface ProvisoProperty {
   v: number;
   /** Open blocking violations. The workflow validator passes only when this is 0. */
   open: number;
@@ -159,7 +159,7 @@ export function computeProperty(
   rules: Map<string, Rule>,
   checkedAt: string,
   rulesVersion: number,
-): TripwireProperty {
+): ProvisoProperty {
   const active = violations.filter(isActive);
   const blocking = active.filter((v) => COUNTS_AGAINST_GATE.includes(v.status) && v.severity === 'block');
   const labels = blocking
@@ -181,7 +181,7 @@ export function computeProperty(
 }
 
 /** The same message the validator expression produces, for UI previews and tests. */
-export function gateMessage(p: TripwireProperty | null): string | null {
+export function gateMessage(p: ProvisoProperty | null): string | null {
   if (!p || !p.open) return null;
-  return `Tripwire: ${p.open} open blocking violation${p.open === 1 ? '' : 's'}${p.top ? ` (${p.top})` : ''}. See the Tripwire panel.`;
+  return `Proviso: ${p.open} open blocking violation${p.open === 1 ? '' : 's'}${p.top ? ` (${p.top})` : ''}. See the Proviso panel.`;
 }

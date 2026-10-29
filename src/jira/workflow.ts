@@ -1,5 +1,5 @@
 /**
- * Ship-gate setup: add the Tripwire validator to every transition into a "Done" status of a project's workflow,
+ * Ship-gate setup: add the Proviso validator to every transition into a "Done" status of a project's workflow,
  * using the workflow bulk APIs. Best effort: if anything is not possible (shared/non-editable workflow,
  * missing permission, API differences), callers show the manual steps instead.
  */
@@ -55,7 +55,7 @@ export interface WorkflowReadResponse {
 export function findGateRule(rules: ForgeRule[] | undefined): ForgeRule | null {
   return (
     (rules ?? []).find((r) => r.ruleType?.toLowerCase() === 'validator' && r.id?.endsWith(`/static/${VALIDATOR_MODULE_KEY}`)) ??
-    (rules ?? []).find((r) => r.ruleType?.toLowerCase() === 'validator' && /tripwire/i.test(r.name ?? '')) ??
+    (rules ?? []).find((r) => r.ruleType?.toLowerCase() === 'validator' && /proviso/i.test(r.name ?? '')) ??
     null
   );
 }
@@ -108,7 +108,7 @@ export async function installGate(http: ProductRequester, projectId: string, iss
     const capsRes = await http.requestJira(route`/rest/api/3/workflows/capabilities?projectId=${projectId}&issueTypeId=${issueTypeId}`, { headers: JSON_HEADERS });
     const caps = await expectJson<{ forgeRules?: ForgeRule[] }>(capsRes, 'Workflow capabilities');
     const rule = findGateRule(caps.forgeRules);
-    if (!rule) return { ok: false, message: 'The Tripwire validator is not listed in this workflow’s available rules yet.' };
+    if (!rule) return { ok: false, message: 'The Proviso validator is not listed in this workflow’s available rules yet.' };
     const readRes = await http.requestJira(route`/rest/api/3/workflows`, {
       method: 'POST',
       headers: JSON_HEADERS,
@@ -129,6 +129,6 @@ export async function installGate(http: ProductRequester, projectId: string, iss
 export const MANUAL_GATE_STEPS = [
   'Open the project, then Project settings > Work types (or Workflows) and edit the workflow.',
   'Select the transition into your Done status (for example "Done" or "Ship").',
-  'Add a rule: choose "Validate details" (validators) and pick "Tripwire ship gate".',
+  'Add a rule: choose "Validate details" (validators) and pick "Proviso ship gate".',
   'Save / publish the workflow. Transitions now fail while the issue has open blocking violations.',
 ];

@@ -479,7 +479,7 @@ export async function recentAudit(db: Db, limit = 30): Promise<AuditEntry[]> {
 
 // ---------- reset ----------
 
-/** Delete everything Tripwire stored about the given pages and issues (sample workspace reset). */
+/** Delete everything Proviso stored about the given pages and issues (sample workspace reset). */
 export async function purgeSample(db: Db, pageIds: string[], issueIds: string[]): Promise<void> {
   if (pageIds.length) {
     const ruleIds = (await db.select<{ id: string }>(`SELECT id FROM rules WHERE page_id IN (${placeholders(pageIds.length)})`, pageIds)).map((r) => r.id);

@@ -30,7 +30,7 @@ export function ruleLine(r: Rule, src: Source): string {
 }
 
 export function formatRules(rules: Rule[], sources: Map<string, Source>, filterText: string): string {
-  if (!rules.length) return `No confirmed Tripwire rules match ${filterText}.`;
+  if (!rules.length) return `No confirmed Proviso rules match ${filterText}.`;
   const body = rules.map((r) => ruleLine(r, sources.get(r.pageId) ?? { url: null, visible: false })).join('\n');
   return `${rules.length} confirmed rule${rules.length === 1 ? '' : 's'} match ${filterText}:\n${body}`;
 }
@@ -90,10 +90,10 @@ export function formatExplain(
 ): string {
   const active = violations.filter((v) => v.status !== 'resolved');
   const blocking = active.filter((v) => (v.status === 'open' || v.status === 'fix_claimed') && v.severity === 'block');
-  if (!checkedAt && !active.length) return `${issueKey} has not been checked by Tripwire yet. Open the Tripwire panel on the issue and click Re-check.`;
+  if (!checkedAt && !active.length) return `${issueKey} has not been checked by Proviso yet. Open the Proviso panel on the issue and click Re-check.`;
   const head = blocking.length
-    ? `${issueKey} is BLOCKED by the Tripwire ship gate: ${blocking.length} open blocking violation${blocking.length === 1 ? '' : 's'}.`
-    : `${issueKey} is not blocked by Tripwire.`;
+    ? `${issueKey} is BLOCKED by the Proviso ship gate: ${blocking.length} open blocking violation${blocking.length === 1 ? '' : 's'}.`
+    : `${issueKey} is not blocked by Proviso.`;
   const items = active.map((v) => {
     const rule = rules.get(v.ruleId);
     const src = rule ? sources.get(rule.pageId) ?? { url: null, visible: false } : { url: null, visible: false };
@@ -105,7 +105,7 @@ export function formatExplain(
     return lines.join('\n');
   });
   const fix = blocking.length
-    ? '\nTo unblock: change the work so it complies and use "Mark fixed" (a re-check confirms it), or record an accepted risk with an owner and an expiry date in the Tripwire panel.'
+    ? '\nTo unblock: change the work so it complies and use "Mark fixed" (a re-check confirms it), or record an accepted risk with an owner and an expiry date in the Proviso panel.'
     : '';
   return [head, ...items, fix, checkedAt ? `\nLast checked ${checkedAt}.` : ''].filter(Boolean).join('\n');
 }

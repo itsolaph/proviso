@@ -177,10 +177,10 @@ describe('sample workspace via the admin resolvers', () => {
     const ctx = await makeDeps();
     h.deps = ctx.deps;
     h.user = h.app = fakeSite(ctx, { admin: false });
-    expect(await A.getAdmin(req())).toEqual({ ok: false, error: 'Only Jira administrators can manage Tripwire.' });
+    expect(await A.getAdmin(req())).toEqual({ ok: false, error: 'Only Jira administrators can manage Proviso.' });
     h.user = h.app = fakeSite(ctx);
     expect((await A.installGate(req({ projectKey: 'not a key!' }))).error).toContain('Enter a project key');
-    expect((await A.getAdmin({ payload: {}, context: {} })).error).toBe('Sign in to use Tripwire.');
+    expect((await A.getAdmin({ payload: {}, context: {} })).error).toBe('Sign in to use Proviso.');
   });
 
   it('saves settings, rescans pages, re-checks issues and reports gate setup', async () => {
@@ -205,7 +205,7 @@ describe('issue panel resolvers', () => {
     const res = await P.getPanel(req({ withContext: true }, ext));
     expect(res.ok).toBe(true);
     const d = res.data;
-    expect(d.gateMessage).toBe('Tripwire: 1 open blocking violation (ADR-007.1 No PII in payments service logs). See the Tripwire panel.');
+    expect(d.gateMessage).toBe('Proviso: 1 open blocking violation (ADR-007.1 No PII in payments service logs). See the Proviso panel.');
     expect(d.items[0]).toMatchObject({ ruleKey: 'ADR-007.1', ownerAccountIds: [ACCOUNT], source: { url: `${SITE}/wiki/pages/viewpage.action?pageId=100&pageVersion=1` } });
     expect(d.context.backend).toBe('local');
     expect(d.canAct).toBe(true);
@@ -287,11 +287,11 @@ describe('Confluence byline resolvers', () => {
     await seedAll();
     expect((await C.getPageRules(req({}, { content: { id: '999' } }))).error).toBe('You do not have permission to view this page.');
     expect(await confluence.bylineProperties({ extension: { content: { id: '103' } } })).toEqual({
-      title: 'Tripwire · 1 rule enforced · 1 to review',
-      tooltip: 'Review the rules Tripwire extracted from this page',
+      title: 'Proviso · 1 rule enforced · 1 to review',
+      tooltip: 'Review the rules Proviso extracted from this page',
     });
-    expect((await confluence.bylineProperties({ extension: { content: { id: '999' } } })).title).toBe('Tripwire');
-    expect((await confluence.bylineProperties({})).title).toBe('Tripwire');
+    expect((await confluence.bylineProperties({ extension: { content: { id: '999' } } })).title).toBe('Proviso');
+    expect((await confluence.bylineProperties({})).title).toBe('Proviso');
   });
 });
 
@@ -321,7 +321,7 @@ describe('Rovo actions / MCP tools', () => {
     const rewrite = await actions.proposeRewriteAction({ issueKey: 'PAY-7' }, { principal: { accountId: ACCOUNT } });
     expect(rewrite).toContain('PAY-7 breaks these rules');
     expect(rewrite).toContain('must mention: flag*|toggle*|dark_launch|launchdarkly');
-    expect(await actions.proposeRewriteAction({ issueKey: 'PAY-2' }, {})).toContain('no open Tripwire violations');
+    expect(await actions.proposeRewriteAction({ issueKey: 'PAY-2' }, {})).toContain('no open Proviso violations');
   });
 
   it('falls back to app reads with an explicit permission check when asUser fails', async () => {

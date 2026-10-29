@@ -1,5 +1,5 @@
 /**
- * Confluence byline dialog: the rules Tripwire extracted from this page, with confirm / edit / reject,
+ * Confluence byline dialog: the rules Proviso extracted from this page, with confirm / edit / reject,
  * and a diff when a page edit changed a confirmed rule.
  */
 import React, { useCallback, useEffect, useState } from 'react';
@@ -300,7 +300,7 @@ function App() {
   };
 
   if (!data && !error) return <Spinner label="Loading rules" />;
-  if (!data) return <SectionMessage appearance="error" title="Tripwire could not load">{error}</SectionMessage>;
+  if (!data) return <SectionMessage appearance="error" title="Proviso could not load">{error}</SectionMessage>;
 
   const proposed = data.rules.filter((r) => r.status === 'proposed');
   const live = data.rules.filter((r) => r.status === 'confirmed');
@@ -311,7 +311,7 @@ function App() {
     <Stack space="space.200">
       <Inline spread="space-between" alignBlock="center">
         <Stack space="space.025">
-          <Heading size="small">Tripwire rules</Heading>
+          <Heading size="small">Proviso rules</Heading>
           <Text size="small" color="color.text.subtle">
             {ex
               ? `Extracted from v${ex.version} ${timeAgo(ex.extractedAt)} · ${live.length} enforced · ${proposed.length} to review`
@@ -327,7 +327,7 @@ function App() {
       {error && <SectionMessage appearance="error">{error}</SectionMessage>}
       {!data.isSource && (
         <SectionMessage appearance="information" title="This page is not a rule source">
-          <Text>{`Add one of these labels to turn its constraints into Tripwire rules: ${data.sourceLabels.join(', ')}. Tripwire reads a "Constraints" (or "Rules") table or list, and can use Forge LLM for prose.`}</Text>
+          <Text>{`Add one of these labels to turn its constraints into Proviso rules: ${data.sourceLabels.join(', ')}. Proviso reads a "Constraints" (or "Rules") table or list, and can use Forge LLM for prose.`}</Text>
         </SectionMessage>
       )}
       {ex?.status === 'error' && (

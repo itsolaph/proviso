@@ -9,3 +9,10 @@ node24.log
 coverage/
 dist/
 .forge/
+test.out
+tsc.out
+verify.out
+b.out
+b0.out
+run.done
+run.pid

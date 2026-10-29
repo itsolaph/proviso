@@ -96,7 +96,7 @@ describe('issue panel model', () => {
     expect(p.items).toHaveLength(1);
     expect(p.items[0]).toMatchObject({ quote: r1.quote, scopeReasons: ['component payments-api'], source: { url: 'https://s.atlassian.net/wiki/pages/viewpage.action?pageId=100&pageVersion=1', restricted: false } });
     expect(p.passed.map((x) => x.ruleKey)).toEqual(['SPEC-004.1']);
-    expect(p.gateMessage).toBe('Tripwire: 1 open blocking violation (ADR-007.1 No PII in payment logs). See the Tripwire panel.');
+    expect(p.gateMessage).toBe('Proviso: 1 open blocking violation (ADR-007.1 No PII in payment logs). See the Proviso panel.');
     expect(p.stale).toBe(true);
     expect(p.counts).toMatchObject({ open: 1, passed: 1 });
   });
@@ -135,7 +135,7 @@ describe('Rovo formatting and helpers', () => {
   it('formats rules with scope and source visibility', () => {
     expect(ruleLine(r1, sources.get('100')!)).toContain('Source: "ADR-007: No PII in payment logs" v1 https://s/v1');
     expect(ruleLine(r2, sources.get('200')!)).toContain('a page you do not have access to');
-    expect(formatRules([], sources, 'x')).toBe('No confirmed Tripwire rules match x.');
+    expect(formatRules([], sources, 'x')).toBe('No confirmed Proviso rules match x.');
     expect(formatRules([r1], new Map(), 'component "payments-api"')).toMatch(/^1 confirmed rule match/);
   });
 
@@ -154,7 +154,7 @@ describe('Rovo formatting and helpers', () => {
   it('explains blocked and clean issues', () => {
     const rules = new Map([[r1.id, r1]]);
     const text = formatExplain('PAY-1', [violation(r1, { note: 'n' })], rules, sources, '2026-11-02');
-    expect(text).toMatch(/^PAY-1 is BLOCKED by the Tripwire ship gate: 1 open blocking violation\./);
+    expect(text).toMatch(/^PAY-1 is BLOCKED by the Proviso ship gate: 1 open blocking violation\./);
     expect(text).toContain('To unblock');
     expect(text).toContain('Note: n');
     expect(formatExplain('PAY-2', [], rules, sources, null)).toContain('has not been checked');

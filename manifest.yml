@@ -1,4 +1,4 @@
-# Tripwire: turn the constraints in Confluence decision records into live tripwires on Jira work.
+# Proviso: turn the constraints in Confluence decision records into live checks on Jira work.
 # app.id is a placeholder until `forge register` is run (see docs/deploy-checklist.md).
 app:
   id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
@@ -15,56 +15,56 @@ app:
 modules:
   # ---------- Jira ----------
   jira:issuePanel:
-    - key: tripwire-issue-panel
+    - key: proviso-issue-panel
       resource: issue-panel
       resolver:
         function: panel-resolver
       render: native
-      title: Tripwire
-      icon: resource:rovo-assets;icons/tripwire.svg
+      title: Proviso
+      icon: resource:rovo-assets;icons/proviso.svg
 
   jira:issueContext:
-    - key: tripwire-issue-context
+    - key: proviso-issue-context
       resource: issue-panel
       resolver:
         function: panel-resolver
       render: native
-      title: Tripwire
-      label: Tripwire
-      icon: resource:rovo-assets;icons/tripwire.svg
+      title: Proviso
+      label: Proviso
+      icon: resource:rovo-assets;icons/proviso.svg
       dynamicProperties:
         function: context-props
 
   jira:workflowValidator:
-    - key: tripwire-ship-gate
-      name: Tripwire ship gate
-      description: Blocks the transition while the work item has open blocking Tripwire violations (reads the tripwire issue property; no LLM).
+    - key: proviso-ship-gate
+      name: Proviso ship gate
+      description: Blocks the transition while the work item has open blocking Proviso violations (reads the proviso issue property; no LLM).
       # Must equal VALIDATOR_EXPRESSION in src/jira/validator.ts (enforced by test/manifest.test.ts).
-      expression: "(issue.properties['tripwire']?.open ?? 0) == 0 ? true : 'Tripwire: ' + issue.properties['tripwire'].open + ' open blocking violation' + (issue.properties['tripwire'].open == 1 ? '' : 's') + ((issue.properties['tripwire'].top ?? '') == '' ? '' : ' (' + issue.properties['tripwire'].top + ')') + '. See the Tripwire panel.'"
-      errorMessage: "Tripwire: this work item has open blocking violations. See the Tripwire panel."
+      expression: "(issue.properties['proviso']?.open ?? 0) == 0 ? true : 'Proviso: ' + issue.properties['proviso'].open + ' open blocking violation' + (issue.properties['proviso'].open == 1 ? '' : 's') + ((issue.properties['proviso'].top ?? '') == '' ? '' : ' (' + issue.properties['proviso'].top + ')') + '. See the Proviso panel.'"
+      errorMessage: "Proviso: this work item has open blocking violations. See the Proviso panel."
       projectTypes:
         - company-managed
         - team-managed
 
   jira:adminPage:
-    - key: tripwire-admin
+    - key: proviso-admin
       resource: admin
       resolver:
         function: admin-resolver
       render: native
-      title: Tripwire
-      icon: resource:rovo-assets;icons/tripwire.svg
+      title: Proviso
+      icon: resource:rovo-assets;icons/proviso.svg
 
   # ---------- Confluence ----------
   confluence:contentBylineItem:
-    - key: tripwire-byline
+    - key: proviso-byline
       resource: byline
       resolver:
         function: confluence-resolver
       render: native
-      title: Tripwire
-      tooltip: Rules Tripwire enforces from this page
-      icon: resource:rovo-assets;icons/tripwire.svg
+      title: Proviso
+      tooltip: Rules Proviso enforces from this page
+      icon: resource:rovo-assets;icons/proviso.svg
       viewportSize: large
       dynamicProperties:
         function: byline-props
@@ -93,10 +93,10 @@ modules:
 
   consumer:
     - key: checks-queue
-      queue: tripwire-checks
+      queue: proviso-checks
       function: check-consumer
     - key: pages-queue
-      queue: tripwire-pages
+      queue: proviso-pages
       function: page-consumer
 
   scheduledTrigger:
@@ -109,16 +109,16 @@ modules:
       engine: mysql
 
   llm:
-    - key: tripwire-llm
+    - key: proviso-llm
       model:
         - claude
 
   # ---------- Rovo ----------
   rovo:agent:
-    - key: tripwire-agent
-      name: Tripwire
+    - key: proviso-agent
+      name: Proviso
       description: Explains ship-gate blocks, lists the rules from your decision records and checks plans before you build.
-      icon: resource:rovo-assets;icons/tripwire.svg
+      icon: resource:rovo-assets;icons/proviso.svg
       prompt: resource:rovo-assets;prompts/agent.txt
       conversationStarters:
         - Why is this work item blocked?
@@ -131,12 +131,12 @@ modules:
         - check_plan
         - propose_rewrite
       skills:
-        - tripwire-gatekeeper
+        - proviso-gatekeeper
 
   rovo:skill:
-    - key: tripwire-gatekeeper
+    - key: proviso-gatekeeper
       source:
-        dir: skills/tripwire-gatekeeper
+        dir: skills/proviso-gatekeeper
       dependencies:
         tools:
           - check_plan
@@ -144,8 +144,8 @@ modules:
           - explain_issue
 
   rovo:mcp:
-    - key: tripwire-mcp
-      name: Tripwire
+    - key: proviso-mcp
+      name: Proviso
       tools:
         - check_plan
         - get_rules
@@ -153,10 +153,10 @@ modules:
 
   action:
     - key: explain_issue
-      name: Explain a Tripwire block
+      name: Explain a Proviso block
       function: act-explain
       actionVerb: GET
-      description: Explain why a Jira work item is blocked by the Tripwire ship gate, with the rule, the decision record passage, the evidence and how to unblock it.
+      description: Explain why a Jira work item is blocked by the Proviso ship gate, with the rule, the decision record passage, the evidence and how to unblock it.
       inputs:
         issueKey:
           title: Issue key
@@ -164,7 +164,7 @@ modules:
           required: false
           description: The Jira work item key, for example PAY-1. Defaults to the work item being viewed.
     - key: get_rules
-      name: Get Tripwire rules
+      name: Get Proviso rules
       function: act-get-rules
       actionVerb: GET
       description: List the confirmed engineering rules (from ADRs, specs and post-mortems) that apply to a component, label or keyword. Call this before writing code for a service.
@@ -185,7 +185,7 @@ modules:
           required: false
           description: Free-text keyword, for example retry or logging.
     - key: check_plan
-      name: Check a plan against Tripwire rules
+      name: Check a plan against Proviso rules
       function: act-check-plan
       actionVerb: GET
       description: Check a free-text description of planned work ("I'm about to do X") against the confirmed rules and say whether it is allowed, citing the rules and decision records. Call this before implementing a change.
@@ -264,7 +264,7 @@ resources:
 
 permissions:
   scopes:
-    # Jira: read issues, write the tripwire entity property and comments, seed the sample project, add the validator
+    # Jira: read issues, write the proviso entity property and comments, seed the sample project, add the validator
     - read:jira-work
     - write:jira-work
     - read:jira-user

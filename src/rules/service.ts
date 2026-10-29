@@ -80,7 +80,7 @@ export async function processPage(deps: Deps, pageId: string, opts: ExtractOptio
     status: drafts.length ? 'extracted' : 'no_rules', error: null, extractedBy: method, extractedAt: now,
   });
   const changes = res.changes.map((c) => ({ kind: c.kind, key: c.rule.key }));
-  await audit(deps.db, opts.actor ?? 'tripwire', 'page.extract', pageId, { version: page.version, method, changes }, now);
+  await audit(deps.db, opts.actor ?? 'proviso', 'page.extract', pageId, { version: page.version, method, changes }, now);
   let rechecks = 0;
   if (res.enforcementChanged) {
     const affected = res.changes

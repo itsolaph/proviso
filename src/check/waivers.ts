@@ -82,11 +82,11 @@ export function expiryComment(w: Pick<Waiver, 'ownerAccountId' | 'expiresOn' | '
       {
         type: 'paragraph',
         content: [
-          { type: 'text', text: 'Tripwire: the accepted risk for ' },
+          { type: 'text', text: 'Proviso: the accepted risk for ' },
           { type: 'text', text: ruleLabel, marks: [{ type: 'strong' }] },
           { type: 'text', text: ` expired on ${w.expiresOn}. The violation is open again and the ship gate is closed. ` },
           { type: 'mention', attrs: { id: w.ownerAccountId } },
-          { type: 'text', text: ', you owned this waiver: fix the issue or renew the waiver in the Tripwire panel.' },
+          { type: 'text', text: ', you owned this waiver: fix the issue or renew the waiver in the Proviso panel.' },
         ],
       },
       {

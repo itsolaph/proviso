@@ -76,13 +76,13 @@ export async function waiverSweep(): Promise<void> {
   await runMigrations();
   const deps = appDeps();
   const result = await expireWaivers(deps);
-  if (result.expired || result.failed) console.log(`Tripwire waiver sweep: expired=${result.expired} failed=${result.failed}`);
+  if (result.expired || result.failed) console.log(`Proviso waiver sweep: expired=${result.expired} failed=${result.failed}`);
   try {
     const settings = await loadSettings(deps.db);
     const ids = await new ConfluenceClient(asApp()).searchPageIds(sourcePagesCql(settings, 2), 100);
     for (const pageId of ids) await forgeQueue.enqueuePage({ pageId });
   } catch (err) {
-    console.log(`Tripwire page rescan skipped: ${err instanceof Error ? err.message : String(err)}`);
+    console.log(`Proviso page rescan skipped: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 

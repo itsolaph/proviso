@@ -130,15 +130,15 @@ export const validate = args => {
   - Use it for site-wide settings without a config UI.
 
 ### Reading an issue entity property in an expression (exact syntax)
-- `issue.properties['tripwire']`: computed member access. Use this form when the key has dots or dashes.
-- `issue.properties.tripwire`: static member access.
-- `issue.properties.get('tripwire')`: the `get()` method. `issue.properties.keys()` lists all keys.
-- For null safety use `issue.properties?.['tripwire']?.someField`. For a default use `issue.properties['tripwire'] ?? {}`. Avoid `||` because 0 and `[]` are falsy.
+- `issue.properties['proviso']`: computed member access. Use this form when the key has dots or dashes.
+- `issue.properties.proviso`: static member access.
+- `issue.properties.get('proviso')`: the `get()` method. `issue.properties.keys()` lists all keys.
+- For null safety use `issue.properties?.['proviso']?.someField`. For a default use `issue.properties['proviso'] ?? {}`. Avoid `||` because 0 and `[]` are falsy.
 - Entity properties also exist on project, issue type, comment, user, board, sprint, and app.
 - Each property read is one "expensive operation". The limit is **10 per evaluation** and 50,000 steps.
 - Dates: `new Date()`, `new Date(isoString)`, `.plusDays(n)` and similar, `new CalendarDate('yyyy-MM-dd')`.
 - Example built from the documented syntax, not verbatim:
-  `issue.properties['tripwire']?.blocked != true || "Blocked by Tripwire: " + issue.properties['tripwire'].reason`
+  `issue.properties['proviso']?.blocked != true || "Blocked by Proviso: " + issue.properties['proviso'].reason`
   It returns `true` or a string, and the string becomes the error message.
 
 ### Adding it to a transition (admin UI)
@@ -372,12 +372,12 @@ No YAML example in the doc. Built from the table:
 ```yaml
 modules:
   confluence:contentAction:
-    - key: tripwire-content-action       # illustrative key
+    - key: proviso-content-action       # illustrative key
       resource: main
       render: native
       resolver:
         function: resolver
-      title: Tripwire                     # required
+      title: Proviso                     # required
 ```
 - Adds an item to the page/blog "•••" menu and renders a modal.
 - Optional: `viewportSize`, `displayConditions`, `keyboardShortcut`, `unlicensedAccess`.
@@ -405,21 +405,21 @@ No YAML examples in the docs. Built from the tables:
 ```yaml
 modules:
   confluence:globalPage:
-    - key: tripwire-global            # illustrative
+    - key: proviso-global            # illustrative
       resource: main
       render: native
       resolver:
         function: resolver
-      title: Tripwire                 # required
-      route: tripwire                 # required, ^[0-9a-z-]+$, distinct per module
+      title: Proviso                 # required
+      route: proviso                 # required, ^[0-9a-z-]+$, distinct per module
   confluence:spacePage:
-    - key: tripwire-space             # illustrative
+    - key: proviso-space             # illustrative
       resource: main
       render: native
       resolver:
         function: resolver
-      title: Tripwire                 # required
-      route: tripwire-space           # required, ^[0-9a-z-]+$
+      title: Proviso                 # required
+      route: proviso-space           # required, ^[0-9a-z-]+$
 ```
 - **globalPage:**
   - URL `/apps/:appId/:forgeEnvId/:route`, shown under Apps in the main nav.

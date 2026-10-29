@@ -20,7 +20,7 @@ import { ResolverRequest, envelope, isJiraAdmin, requireAccount, siteBaseUrl, st
 
 async function requireAdmin(req: ResolverRequest): Promise<string> {
   const account = requireAccount(req);
-  if (!(await isJiraAdmin(asUser()))) throw new ActionError('Only Jira administrators can manage Tripwire.');
+  if (!(await isJiraAdmin(asUser()))) throw new ActionError('Only Jira administrators can manage Proviso.');
   return account;
 }
 

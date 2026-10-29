@@ -1,10 +1,10 @@
 ---
-name: tripwire-gatekeeper
-description: Check planned engineering work against the team's confirmed decision records (ADRs, specs, post-mortems) before it is built, and explain Tripwire ship-gate blocks on Jira work items.
+name: proviso-gatekeeper
+description: Check planned engineering work against the team's confirmed decision records (ADRs, specs, post-mortems) before it is built, and explain Proviso ship-gate blocks on Jira work items.
 allowed-tools: check_plan get_rules explain_issue
 ---
 
-# Tripwire gatekeeper
+# Proviso gatekeeper
 
 Use this skill when someone describes work they are about to do, asks whether something is allowed, or asks why
 a Jira work item cannot be moved to Done.

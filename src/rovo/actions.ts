@@ -111,13 +111,13 @@ export async function proposeRewrite(payload: ActionPayload, ctx: ActionContext,
   const deps = appDeps();
   const snap = read.parsed.snapshot;
   const violations = (await repo.violationsForIssue(deps.db, snap.id)).filter((v) => v.status === 'open' || v.status === 'fix_claimed' || v.status === 'needs_review');
-  if (!violations.length) return `${key} has no open Tripwire violations; no rewrite is needed.`;
+  if (!violations.length) return `${key} has no open Proviso violations; no rewrite is needed.`;
   const rules = await repo.rulesByIds(deps.db, violations.map((v) => v.ruleId));
   const settings = await loadSettings(deps.db);
   const llm = provider === undefined ? (settings.llmJudgement ? deps.llm(settings) : null) : provider;
   const ruleText = rules.map((r) => `- ${r.key}: ${r.statement}${r.requires.length ? ` (must mention: ${r.requires.join(' or ')})` : ''}`).join('\n');
   if (!llm) {
-    return `${key} breaks these rules:\n${ruleText}\n\nRewrite the work so it respects each rule (for example mention the mitigation explicitly), then re-check it in the Tripwire panel.`;
+    return `${key} breaks these rules:\n${ruleText}\n\nRewrite the work so it respects each rule (for example mention the mitigation explicitly), then re-check it in the Proviso panel.`;
   }
   const res = await structuredCall(
     llm,
@@ -145,8 +145,8 @@ export async function proposeRewrite(payload: ActionPayload, ctx: ActionContext,
 
 // One function per action: MCP invocations may not carry `payload.context.moduleKey`, so we do not route on it.
 const failSoft = (err: unknown) => {
-  console.error('Tripwire action failed', err instanceof Error ? err.message : String(err));
-  return 'Tripwire could not complete this request right now. Try again in a moment.';
+  console.error('Proviso action failed', err instanceof Error ? err.message : String(err));
+  return 'Proviso could not complete this request right now. Try again in a moment.';
 };
 export const explainIssueAction = (p: ActionPayload, c: ActionContext) => explainIssue(p, c).catch(failSoft);
 export const getRulesAction = (p: ActionPayload) => getRules(p).catch(failSoft);

@@ -220,7 +220,7 @@ function WaiverModal({ v, onClose, onSaved }: { v: PanelViolation; onClose: () =
         <Stack space="space.200">
           <Text>{v.statement}</Text>
           <Text size="small" color="color.text.subtle">
-            The violation stops blocking the ship gate until the expiry date. When it expires, Tripwire reopens it and
+            The violation stops blocking the ship gate until the expiry date. When it expires, Proviso reopens it and
             comments on the issue, mentioning the owner.
           </Text>
           {error && <SectionMessage appearance="error">{error}</SectionMessage>}
@@ -350,8 +350,8 @@ function App() {
     }
   };
 
-  if (!data && !error) return <Spinner label="Loading Tripwire" />;
-  if (!data) return <SectionMessage appearance="error" title="Tripwire could not load">{error}</SectionMessage>;
+  if (!data && !error) return <Spinner label="Loading Proviso" />;
+  if (!data) return <SectionMessage appearance="error" title="Proviso could not load">{error}</SectionMessage>;
 
   const active = data.items;
   return (
@@ -376,7 +376,7 @@ function App() {
       {data.confirmedRules === 0 ? (
         <EmptyState
           header="No rules are enforced yet"
-          description="Label a Confluence decision record with adr, spec or postmortem, confirm its rules in the page’s Tripwire byline, or create the sample workspace from Jira settings > Apps > Tripwire."
+          description="Label a Confluence decision record with adr, spec or postmortem, confirm its rules in the page’s Proviso byline, or create the sample workspace from Jira settings > Apps > Proviso."
         />
       ) : active.length === 0 && data.state !== 'never' ? (
         <SectionMessage appearance="success" title="No violations">

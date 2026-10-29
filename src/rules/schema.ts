@@ -1,5 +1,5 @@
 /**
- * Rule schema: the shape of a Tripwire rule, plus validation and normalisation.
+ * Rule schema: the shape of a Proviso rule, plus validation and normalisation.
  * Pure module: no Forge imports.
  */
 
