@@ -1,0 +1,38 @@
+{
+  "name": "tripwire",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turns the constraints inside Confluence ADRs, specs and post-mortems into live tripwires on Jira work. Atlassian Forge app.",
+  "license": "MIT",
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint:forge": "forge lint",
+    "verify": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@forge/api": "^8.4.0",
+    "@forge/bridge": "^7.2.1",
+    "@forge/events": "^3.0.9",
+    "@forge/llm": "^1.0.9",
+    "@forge/react": "^12.4.0",
+    "@forge/resolver": "^2.0.2",
+    "@forge/sql": "^4.0.9",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@forge/cli": "^15.0.0",
+    "@types/node": "^24.19.2",
+    "@types/react": "^18.3.31",
+    "@types/sql.js": "^1.4.11",
+    "@vitest/coverage-v8": "^3.2.7",
+    "node": "^24.22.2",
+    "sql.js": "^1.15.2",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

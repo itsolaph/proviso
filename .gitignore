@@ -1,0 +1,11 @@
+node_modules/
+BRIEF.md
+log.jsonl
+err.log
+run.*
+npm.log
+node24.log
+.env
+coverage/
+dist/
+.forge/
