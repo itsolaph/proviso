@@ -17,3 +17,5 @@ b0.out
 run.done
 run.pid
 FINISH.md
+log-build1.jsonl
+err-build1.log
