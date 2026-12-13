@@ -83,13 +83,13 @@ Installing with Teamwork Graph scopes needs an organization admin.
 | 2 | Confluence space TWDEMO, open ADR-007, click **Proviso** in the byline | 2 enforced rules, quotes, "From the constraints table" |
 | 3 | Open PAY-1 | Panel: "Ship gate closed · 1 blocking", ADR-007.1 card with quote and version link; badge "1 blocking" |
 | 4 | Move PAY-1 to Done | Refused with "Proviso: 1 open blocking violation (ADR-007.1 No PII in payments service logs). See the Proviso panel." |
-| 5 | Accept risk on PAY-1 (expiry tomorrow), then move to Done | Transition succeeds; panel shows "Risk accepted" |
+| 5 | Click **Request waiver** on PAY-1: try self-waiving first (expect refusal), then pick a second user as risk owner (expiry within 30 days); verify Done still fails while pending, then approve as the risk owner and move to Done (or switch off two-party waivers in Settings for a solo sandbox) | Self-waiver refused; gate stays closed while pending; transition succeeds after second-party approval |
 | 6 | Revoke the waiver; edit PAY-1 summary and description to log only the intent id and masked PAN | A re-check runs within about 3 minutes (or click Re-check); violation resolved; transition succeeds |
 | 7 | Edit ADR-007's table: change ADR-007.1 severity to `warn` and publish | Within minutes (or "Extract now"): rule back to Proposed with a diff; PAY-1 re-checked; gate opens |
 | 8 | Remove the `adr` label from ADR-012 | Its rule is retired; PAY-3 re-checked and unblocked |
 | 9 | Waiver expiry: create a waiver, set its `expires_on` to yesterday in the developer console SQL viewer, wait for the hourly trigger (or temporarily set the interval to `fiveMinute` and redeploy) | Violation reopens; comment on the issue mentions the owner |
 | 10 | Rovo: "I'm about to retry card processor timeouts immediately. Is that allowed?" | NOT ALLOWED, citing PM-031.1 |
-| 11 | Claude Code via MCP: `check_plan` | Same verdict text as Rovo |
+| 11 | Claude Code via MCP: `check_plan` | Returns `NOT ALLOWED` + `Receipt: PRV-...` + exact quote + `Compliant direction`; revised plan returns `Status: ALLOWED` |
 | 12 | Settings: turn LLM judgement on and re-check PAY-5 | Verdict "Judged by Forge LLM" with evidence quoted from the issue |
 | 13 | Settings: turn Teamwork Graph on, open PAY-1 | Context shows "Teamwork Graph", or a note that it fell back to Jira links |
 | 14 | A user without access to the TWDEMO space opens PAY-1 | Quote and link withheld ("restricted") |

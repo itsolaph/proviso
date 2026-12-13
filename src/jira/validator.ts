@@ -6,7 +6,7 @@
  * Everything is null-safe because an evaluation error fails the transition closed.
  * An issue that has never been checked passes (checks are asynchronous; see README "Known gaps").
  *
- * The manifest must contain exactly this expression; test/validator.test.ts enforces that.
+ * The manifest must contain exactly this expression; test/manifest.test.ts enforces that.
  */
 export const VALIDATOR_EXPRESSION =
   "(issue.properties['proviso']?.open ?? 0) == 0" +

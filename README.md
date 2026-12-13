@@ -10,10 +10,20 @@ code.
 
 An Atlassian Forge app for Jira and Confluence, with Rovo and MCP. Codegeist 2026, Apps for Software Teams.
 
-> Screenshot placeholders (to be captured on the dev site):
-> `docs/img/issue-panel.png` (blocked work item with the ADR quote), `docs/img/gate-error.png` (transition refused),
-> `docs/img/byline.png` (rule review in Confluence), `docs/img/admin.png` (sample workspace), `docs/img/rovo.png`
-> (Rovo agent), `docs/img/claude-code-mcp.png` (Claude Code calling `check_plan`).
+## Verification status
+
+| Check | Status | Details |
+|---|---|---|
+| TypeScript & unit/integration tests | Verified | `npm run verify` — 10 test suites, 158 tests passing (`tsc`, Vitest + SQLite) |
+| Manifest schema & client-side Forge lint | Verified | `npm run lint:offline` — 0 errors, 0 warnings across 51 files |
+| Runtime & UI Kit webpack bundles | Verified | `npm run build:offline` — backend runtime + `issue-panel`, `byline`, `admin` |
+| Live deployment, install link & demo video | Pending live site | Tracked in [`docs/deploy-checklist.md`](docs/deploy-checklist.md) (17 live verification checks) |
+
+> Screenshot placeholders (captured during live site verification):
+> `docs/img/claude-code-mcp.png` (Claude Code calling `check_plan` with verdict receipt),
+> `docs/img/issue-panel.png` (Confidence Shield & blocked work item with ADR quote),
+> `docs/img/gate-error.png` (transition refused), `docs/img/waiver-two-party.png` (two-party waiver approval),
+> `docs/img/byline.png` (rule review in Confluence), `docs/img/admin.png` (sample workspace), `docs/img/rovo.png` (Rovo agent).
 
 ## Why
 
@@ -43,9 +53,13 @@ to the work at the moment it matters: when the work is planned, when it changes,
    link to that page version, the evidence from the work item, and why it violates the rule. Actions:
    - **Re-check.**
    - **Mark fixed:** the gate stays closed until a re-check confirms the fix.
-   - **Accept risk:** a waiver with an owner, a reason and an expiry date, all required.
+   - **Request waiver / Accept risk (two-party governance):** blocking rules cannot be self-waived and are capped at
+     **30 days** (warnings allow up to 180 days). When two-party waivers are enabled (default), requesting a blocking
+     waiver names a different risk owner and posts a mention comment on the issue while keeping the ship gate **closed**
+     until the designated risk owner clicks **Approve waiver**. Single-user test sandboxes can toggle two-party sign-off
+     in **Jira settings > Apps > Proviso > Settings**.
 
-   A badge on every issue shows the gate status.
+   A Confidence Shield header in the panel and a context badge on every issue show the live gate status.
 5. **Closes the ship gate.** A `jira:workflowValidator` Jira expression reads the `proviso` issue property. It is
    instant and deterministic, with no LLM call. It refuses the transition with a readable message such as
    *"Proviso: 1 open blocking violation (ADR-007.1 No PII in payments service logs). See the Proviso panel."*
@@ -54,9 +68,11 @@ to the work at the moment it matters: when the work is planned, when it changes,
 7. **Rovo agent.** "Proviso" explains why a work item is blocked, lists the rules for a component or service, checks
    a free-text plan ("I'm about to do X, is that allowed?") and proposes a compliant rewrite of a work item. Its task
    guidance is packaged as a `rovo:skill`.
-8. **MCP for coding agents.** `rovo:mcp` exposes `check_plan`, `get_rules` and `explain_issue`, so Claude Code,
-   Cursor and other MCP clients can check a plan before writing code. [`skill.md`](skill.md) tells a coding agent
-   how and when to call them.
+8. **Prevention-first MCP for coding agents.** `rovo:mcp` exposes `check_plan`, `get_rules` and `explain_issue`, so
+   Claude Code, Cursor and other MCP clients check a plan **before writing code**. Every `check_plan` call returns a
+   deterministic verdict receipt (`Receipt: PRV-... | Status: BLOCKED | WARN | NEEDS_REVIEW | ALLOWED`), exact decision
+   record quotes, scope match reasons, and a concrete compliant direction. [`skill.md`](skill.md) tells coding agents
+   how to check, revise, and re-verify their plan before editing files.
 9. **Teamwork Graph.** Related context for an issue comes from one of two backends:
    - **Teamwork Graph** (feature flag): linked pull requests and the owners of the rule's source page.
    - **Local graph** (always available): Jira links, remote links and Confluence page owners. The product is fully
@@ -79,9 +95,14 @@ to the work at the moment it matters: when the work is planned, when it changes,
 4. **Resolve it** in either of two ways:
    - **Fix:** edit the description to "log the payment intent id and the masked PAN only", change the summary
      accordingly, and click **Mark fixed**.
-   - **Waive:** click **Accept risk** and pick an owner, a reason and an expiry date.
+   - **Waive (two-party governance):** click **Request waiver**. Try picking yourself first to see Proviso refuse
+     self-approval on blocking rules (max 30 days). Pick a second user as the risk owner to create a pending request
+     (the ship gate stays closed until they click **Approve waiver**). If evaluating on a single-user sandbox site,
+     switch off *Require two-party approval for blocking waivers* in **Jira settings > Apps > Proviso > Settings** to
+     approve in one step.
 
-   Either way the transition now succeeds.
+   Either way the transition now succeeds. Creating the sample workspace automatically scopes checks to the demo project
+   key (when no project filter was set) so unrelated projects on your site are left untouched.
 5. **See the source.** Open the "Proviso Demo: Payments Platform" space in Confluence, open an ADR and click
    **Proviso** in the byline. Confirm the proposed rule SPEC-004.2, or edit the page's Constraints table and watch
    the rule come back for review with a diff.
@@ -171,7 +192,7 @@ flowchart LR
   Jira admin. Remote MCP calls that cannot run as the user fall back to an explicit permission check for that
   user.
 - **Zero egress.** There is no `permissions.external`, no remotes and no Connect. Storage is Forge SQL and the LLM
-  is Forge LLM, so the app is designed to qualify for "Runs on Atlassian".
+  is Forge LLM, keeping all Jira and Confluence data inside Atlassian's infrastructure.
 
 ### Code layout
 
@@ -250,6 +271,14 @@ npm run verify         # all of the above
 
 Deployment steps are in [`docs/deploy-checklist.md`](docs/deploy-checklist.md), and the demo video script is in
 [`docs/demo-script.md`](docs/demo-script.md). Platform research notes are in [`docs/forge-notes.md`](docs/forge-notes.md).
+
+## How this was built
+
+Proviso was designed and built iteratively for Codegeist 2026: starting from the core extraction, deterministic
+ship-gate validator, Forge SQL persistence, UI Kit panels, and Rovo/MCP integration, followed by pre-submission
+governance upgrades (two-party blocking waivers with a 30-day cap, deterministic `check_plan` verdict receipts,
+Confidence Shield UI polish, and automatic demo project scoping). Development used AI coding assistants under human
+architecture specification, code review, adversarial self-review, and automated test verification (`npm run verify`).
 
 ## Credits and licenses
 
