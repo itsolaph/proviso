@@ -67,10 +67,14 @@ export async function explainIssue(payload: ActionPayload, ctx: ActionContext): 
   if (!read) return `I could not find ${key}, or you do not have permission to view it.`;
   const deps = appDeps();
   const id = read.parsed.snapshot.id;
-  const [violations, check] = await Promise.all([repo.violationsForIssue(deps.db, id), repo.getIssueCheck(deps.db, id)]);
+  const [violations, check, waivers] = await Promise.all([
+    repo.violationsForIssue(deps.db, id),
+    repo.getIssueCheck(deps.db, id),
+    repo.waiversForIssue(deps.db, id),
+  ]);
   const rules = new Map((await repo.rulesByIds(deps.db, [...new Set(violations.map((v) => v.ruleId))])).map((r) => [r.id, r]));
   const sources = await sourcesFor([...rules.values()], read.http);
-  return formatExplain(key, violations, rules, sources, check?.checkedAt ?? null);
+  return formatExplain(key, violations, rules, sources, check?.checkedAt ?? null, waivers);
 }
 
 export async function getRules(payload: ActionPayload): Promise<string> {
@@ -98,6 +102,7 @@ export async function checkPlan(payload: ActionPayload): Promise<string> {
       verdicts: verdicts.map((v) => ({ verdict: v, rule: byId.get(v.ruleId)!.rule, scopeReasons: byId.get(v.ruleId)!.match.reasons })),
       inScope: scoped.length,
       judge: provider ? 'llm' : 'signals',
+      planText: snap.description,
     },
     sources,
   );

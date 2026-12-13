@@ -327,13 +327,16 @@ describe('Rovo actions / MCP tools', () => {
     expect(await actions.explainIssueAction({ issueKey: 'NOPE-1' }, {})).toContain('could not find NOPE-1');
   });
 
-  it('checks a plan before coding', async () => {
+  it('checks a plan before coding and returns a structured verdict receipt', async () => {
     await seedAll();
     const bad = await actions.checkPlanAction({ plan: 'Retry card processor timeouts immediately in a tight loop.', components: 'card-gateway' });
     expect(bad).toMatch(/^NOT ALLOWED as described: 1 blocking rule would be violated\./);
+    expect(bad).toMatch(/Receipt: PRV-[0-9A-F]{8} \| Status: BLOCKED/);
     expect(bad).toContain('PM-031.1');
+    expect(bad).toContain('Compliant direction:');
     const ok = await actions.checkPlanAction({ plan: 'Retry processor timeouts with exponential backoff from 500 ms with jitter.', components: 'card-gateway' });
     expect(ok).toMatch(/^Allowed: the plan complies/);
+    expect(ok).toMatch(/Receipt: PRV-[0-9A-F]{8} \| Status: ALLOWED/);
     expect(await actions.checkPlanAction({ plan: 'x' })).toContain('Describe the change');
   });
 

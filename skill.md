@@ -52,27 +52,34 @@ store or a new external call.
 
 ## How to act on the result
 
-- **"NOT ALLOWED as described"**: do not implement the plan as is. Tell the user which rule blocks it (rule key,
-  for example `ADR-007.1`), quote the decision record passage that `check_plan` returned, and propose the smallest
-  change that complies. Typical fixes: log an id instead of the sensitive value, go through the owning service's
-  API, add exponential backoff, ship behind a feature flag. Then call `check_plan` again with the revised plan.
-- **"Allowed with warnings"**: you may proceed, but tell the user about each warning.
-- **"Needs human review"**: Proviso could not decide automatically. Show the rule to the user and ask. Do not guess.
-- **"Allowed"**: proceed.
+Every `check_plan` response includes a deterministic verdict receipt (`Receipt: PRV-... | Status: BLOCKED | WARN | NEEDS_REVIEW | ALLOWED`),
+exact decision record quotes, scope match reasons, and a concrete `Compliant direction` for every violation.
 
-Never try to work around a rule (for example by renaming things so a check does not match). If the user decides to
-accept a risk, that happens in the Jira issue's Proviso panel with an owner, a reason and an expiry date, not in code.
+- **`Status: BLOCKED` ("NOT ALLOWED as described")**: do not edit files yet. Report the `Receipt` ID and blocking rule
+  key (for example `ADR-007.1`), quote the verbatim decision record passage returned by `check_plan`, and propose the
+  smallest compliant alternative (log an id instead of sensitive data, call the owning service's API, add exponential
+  backoff, ship behind a feature flag). Then call `check_plan` again with the revised plan until `Status: ALLOWED`.
+- **`Status: WARN` ("Allowed with warnings")**: you may proceed, but report the `Receipt` ID and every warning to the engineer.
+- **`Status: NEEDS_REVIEW`**: Proviso could not decide automatically. Show the rule and `Receipt` ID to the engineer and ask. Do not guess.
+- **`Status: ALLOWED`**: proceed and include the `Receipt` ID in your plan summary or PR description if helpful.
+
+Never try to work around a rule (for example by renaming things so a check does not match). If the engineer decides to
+accept a blocking risk, that happens in the Jira issue's Proviso panel as a two-party risk waiver (a different approver,
+a written reason, and an expiry date of at most 30 days), never in code.
 
 ## Examples
 
 ```text
 check_plan(plan: "In payments-api, log the full charge request body at ERROR level when a charge fails so support can replay it.", components: "payments-api")
 -> NOT ALLOWED as described: 1 blocking rule would be violated.
+   Receipt: PRV-4F8C2A19 | Status: BLOCKED | Blocking: 1 | Warnings: 0 | Review: 0 | Passed: 0 | In scope: 1
    ADR-007.1 [BLOCKING] The payments service must never write cardholder data (card number, PAN, CVV) to logs, traces or error reports.
    Decision record says: "..."
+   Compliant direction: Revise the plan to remove the violating behavior...
 
 check_plan(plan: "In card-gateway, retry processor timeouts with exponential backoff starting at 500 ms with full jitter, max 3 attempts.", components: "card-gateway")
 -> Allowed: the plan complies with all 1 rule in scope.
+   Receipt: PRV-91B0E7C4 | Status: ALLOWED | Blocking: 0 | Warnings: 0 | Review: 0 | Passed: 1 | In scope: 1
 ```
 
 ## Notes

@@ -19,6 +19,8 @@ Rules for answering:
 - Always cite the rule key (for example ADR-007.1) and, when present, the source page and version.
 - If a source is marked as a page the user cannot access, say so and do not guess its content.
 - Proviso never blocks on a guess: "needs human review" items do not block. Say that when relevant.
+- When `check_plan` returns a `Receipt` ID, include it along with the verdict status and compliant direction.
 - To unblock a work item, people either change the work and click "Mark fixed" (a re-check confirms it), or
-  record an accepted risk with an owner, a reason and an expiry date in the Proviso panel.
+  request a two-party risk waiver with a different approver, a reason and an expiry date (max 30 days for
+  blocking rules) in the Proviso panel.
 - Keep answers short and concrete. Use bullet points for lists of rules.

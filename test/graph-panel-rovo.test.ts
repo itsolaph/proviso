@@ -159,26 +159,77 @@ describe('Rovo formatting and helpers', () => {
     expect(formatRules([r1], new Map(), 'component "payments-api"')).toMatch(/^1 confirmed rule match/);
   });
 
-  it('formats plan verdicts with a clear headline', () => {
-    const blocked = formatPlanCheck({ verdicts: [v(), v(r2, 'violates', null)], inScope: 2, judge: 'signals' }, sources);
+  it('formats plan verdicts with a clear headline, deterministic receipt and compliant direction', () => {
+    const blocked = formatPlanCheck(
+      {
+        verdicts: [{ ...v(), scopeReasons: ['component payments-api'] }, v(r2, 'violates', null)],
+        inScope: 2,
+        judge: 'signals',
+        planText: 'Log the card payload on charge errors',
+      },
+      sources,
+    );
     expect(blocked).toMatch(/^NOT ALLOWED as described: 2 blocking rules/);
+    expect(blocked).toMatch(/Receipt: PRV-[0-9A-F]{8} \| Status: BLOCKED \| Blocking: 2 \| Warnings: 0 \| Review: 0 \| Passed: 0 \| In scope: 2/);
+    expect(blocked).toContain('Scope match: component payments-api');
     expect(blocked).toContain('Decision record says: "The payments service must not log card numbers."');
     expect(blocked).toContain('To comply, the plan must include: flag*');
+    expect(blocked).toContain('Compliant direction:');
+    expect(blocked).toContain('Next step: revise the plan before editing files');
+    // Same plan + verdicts produces the exact same deterministic receipt id.
+    const repeat = formatPlanCheck(
+      {
+        verdicts: [{ ...v(), scopeReasons: ['component payments-api'] }, v(r2, 'violates', null)],
+        inScope: 2,
+        judge: 'signals',
+        planText: 'Log the card payload on charge errors',
+      },
+      sources,
+    );
+    expect(repeat).toBe(blocked);
     const warnRule = rule({ key: 'W.1', id: 'w', severity: 'warn' });
-    expect(formatPlanCheck({ verdicts: [v(warnRule)], inScope: 1, judge: 'llm' }, sources)).toMatch(/^Allowed with 1 warning\./);
-    expect(formatPlanCheck({ verdicts: [v(r1, 'needs_review', null)], inScope: 1, judge: 'llm' }, sources)).toMatch(/^No violation found, but/);
-    expect(formatPlanCheck({ verdicts: [v(r1, 'complies', null)], inScope: 1, judge: 'llm' }, sources)).toMatch(/^Allowed: the plan complies with all 1 rule in scope\./);
+    const warnOut = formatPlanCheck({ verdicts: [v(warnRule)], inScope: 1, judge: 'llm' }, sources);
+    expect(warnOut).toMatch(/^Allowed with 1 warning\./);
+    expect(warnOut).toContain('Status: WARN');
+    const reviewOut = formatPlanCheck({ verdicts: [v(r1, 'needs_review', null)], inScope: 1, judge: 'llm' }, sources);
+    expect(reviewOut).toMatch(/^No violation found, but/);
+    expect(reviewOut).toContain('Status: NEEDS_REVIEW');
+    const okOut = formatPlanCheck({ verdicts: [v(r1, 'complies', null)], inScope: 1, judge: 'llm' }, sources);
+    expect(okOut).toMatch(/^Allowed: the plan complies with all 1 rule in scope\./);
+    expect(okOut).toContain('Status: ALLOWED');
     expect(formatPlanCheck({ verdicts: [], inScope: 0, judge: 'signals' }, sources)).toMatch(/^Allowed: no confirmed rules apply/);
   });
 
-  it('explains blocked and clean issues', () => {
+  it('explains blocked, pending-waiver, waived and clean issues', () => {
     const rules = new Map([[r1.id, r1]]);
     const text = formatExplain('PAY-1', [violation(r1, { note: 'n' })], rules, sources, '2026-11-02');
     expect(text).toMatch(/^PAY-1 is BLOCKED by the Proviso ship gate: 1 open blocking violation\./);
     expect(text).toContain('To unblock');
+    expect(text).toContain('two-party risk waiver');
     expect(text).toContain('Note: n');
+
+    const pendingExplain = formatExplain(
+      'PAY-1',
+      [violation(r1, { waiverId: 'wp' })],
+      rules,
+      sources,
+      '2026-11-02',
+      [{ id: 'wp', violationId: '1:100:ADR-007.1', issueId: '1', issueKey: 'PAY-1', ruleId: r1.id, ownerAccountId: 'lead-1', reason: 'hotfix', expiresOn: '2026-11-12', status: 'pending', createdBy: 'dev-1', createdAt: 't' }],
+    );
+    expect(pendingExplain).toContain('Waiver: PENDING second approval (requested by dev-1, awaiting lead-1, expires 2026-11-12)');
+
+    const waivedExplain = formatExplain(
+      'PAY-3',
+      [violation(r1, { status: 'waived', waiverId: 'wa' })],
+      rules,
+      sources,
+      'x',
+      [{ id: 'wa', violationId: '3:100:ADR-007.1', issueId: '3', issueKey: 'PAY-3', ruleId: r1.id, ownerAccountId: 'lead-1', reason: 'approved for beta', expiresOn: '2026-11-12', status: 'active', createdBy: 'dev-1', createdAt: 't' }],
+    );
+    expect(waivedExplain).toMatch(/^PAY-3 is not blocked/);
+    expect(waivedExplain).toContain('Waiver: ACTIVE (owner lead-1, expires 2026-11-12): approved for beta');
+
     expect(formatExplain('PAY-2', [], rules, sources, null)).toContain('has not been checked');
-    expect(formatExplain('PAY-3', [violation(r1, { status: 'waived' })], rules, sources, 'x')).toMatch(/^PAY-3 is not blocked/);
     expect(formatExplain('PAY-4', [violation(rule({ id: 'gone' }))], new Map(), sources, 'x')).toContain('rule removed');
   });
 
