@@ -15,9 +15,10 @@ An Atlassian Forge app for Jira and Confluence, with Rovo and MCP. Codegeist 202
 | Check | Status | Details |
 |---|---|---|
 | TypeScript & unit/integration tests | Verified | `npm run verify` — 10 test suites, 158 tests passing (`tsc`, Vitest + SQLite) |
-| Manifest schema & client-side Forge lint | Verified | `npm run lint:offline` — 0 errors, 0 warnings across 51 files |
+| Manifest schema & server-side Forge lint | Verified | `forge lint` (`@forge/cli` 16.1.0) — 0 errors, 0 warnings across 51 files |
 | Runtime & UI Kit webpack bundles | Verified | `npm run build:offline` — backend runtime + `issue-panel`, `byline`, `admin` |
-| Live deployment, install link & demo video | Pending live site | Tracked in [`docs/deploy-checklist.md`](docs/deploy-checklist.md) (17 live verification checks) |
+| Live Forge deployment (`development`) | Verified | Registered, deployed v2.0.0 (`Runs on Atlassian` eligible), installed on Jira + Confluence |
+| Production sharing link, screenshots & video | In progress | Live end-to-end checks & 3-minute walkthrough in [`docs/deploy-checklist.md`](docs/deploy-checklist.md) |
 
 > Screenshot placeholders (captured during live site verification):
 > `docs/img/claude-code-mcp.png` (Claude Code calling `check_plan` with verdict receipt),
@@ -233,9 +234,10 @@ flowchart LR
 
 ## Limits and known gaps
 
-- **Not deployed yet.** Everything has been built, unit-tested and bundled offline, but not run on a live site. The
-  live checks are listed in [`docs/deploy-checklist.md`](docs/deploy-checklist.md). The installation link and
-  screenshots come after deployment.
+- **Live end-to-end QA & production sharing in progress.** Proviso v2.0.0 is registered, server-linted (0 errors,
+  0 warnings), eligible for Runs on Atlassian, deployed to `development`, and installed on both Jira and Confluence.
+  The remaining 17 live interactive checks, screenshots, demo video, and production sharing link are tracked in
+  [`docs/deploy-checklist.md`](docs/deploy-checklist.md).
 - **Multi-product apps are a Forge Preview feature.** The docs do not say whether events from the optional product
   (Confluence) reach the app. Proviso works either way: the hourly rescan, "Extract now" in the byline, "Rescan
   labelled pages" in the admin page, and the seeder's direct extraction all cover it.

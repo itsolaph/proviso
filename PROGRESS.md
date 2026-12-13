@@ -28,14 +28,19 @@
 - `npm run lint:offline`: manifest valid; 0 errors, 0 warnings across 51 files.
 - `npm run build:offline`: runtime + `issue-panel`, `byline`, and `admin` UI Kit bundles OK.
 
-## Remaining live steps (blocked only on Atlassian Forge login)
+## Live deployment status (`development`)
+
+- **Registered:** `ari:cloud:ecosystem::app/a297a4da-dc47-4c2b-b4c8-953ab78301c1` (`@forge/cli` 16.1.0).
+- **Server-side lint:** `forge lint` — `No issues found.` (including `app.rovo` and `read:label:confluence`).
+- **Deployed:** `forge deploy -e development` succeeded (v2.0.0, **Runs on Atlassian** eligible).
+- **Installed:** Installed cleanly on both Jira (required) and Confluence (optional) with all 19 scopes (including Teamwork Graph).
+
+## Remaining live steps
 
 See [`docs/deploy-checklist.md`](docs/deploy-checklist.md):
 
-1. Authenticate Forge CLI (`FORGE_EMAIL` and `FORGE_API_TOKEN`).
-2. `npx forge register --accept-terms` → commit `manifest.yml` app id → `npx forge lint`.
-3. `npx forge deploy -e development` and `npx forge install` on Jira + Confluence dev site.
-4. Run the 17 live verification checks, capture screenshots, and record the 3-minute prevention-first demo video
-   ([`docs/demo-script.md`](docs/demo-script.md)).
-5. Deploy to `production`, enable Sharing in Developer Console, paste the installation link into `README.md`, and
-   submit on Devpost before the Codegeist 2026 deadline.
+1. Open Proviso Admin in Jira and click **Create sample workspace**, then walk through the 17 live verification checks
+   (including two-party waiver flow, workflow validator gate, Rovo agent, and Claude Code MCP `check_plan`).
+2. Capture screenshots (`docs/img/`) and record the 3-minute prevention-first demo video ([`docs/demo-script.md`](docs/demo-script.md)).
+3. `npx forge deploy -e production`, enable **Sharing** in Developer Console, paste the installation link into `README.md`,
+   and submit on Devpost before the Codegeist 2026 deadline.

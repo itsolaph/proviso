@@ -266,13 +266,12 @@ function GetStarted({ data, reload }: { data: AdminData; reload: () => Promise<v
               enable check_plan, get_rules and explain_issue.
             </ListItem>
             <ListItem>
-              Add the Forge MCP server in your coding agent (replace &lt;appId&gt; with the UUID from the installed app) and
-              load skill.md from the Proviso repository.
+              Add the Forge MCP server in your coding agent and load skill.md from the Proviso repository.
             </ListItem>
           </List>
           <CodeBlock
             language="bash"
-            text="claude mcp add --transport http proviso https://mcp.atlassian.com/forge/<appId>"
+            text="claude mcp add --transport http proviso https://mcp.atlassian.com/forge/a297a4da-dc47-4c2b-b4c8-953ab78301c1"
             showLineNumbers={false}
           />
         </Stack>

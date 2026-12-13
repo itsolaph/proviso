@@ -23,10 +23,20 @@ function listFiles(dir) {
 
 (async () => {
   const { validate } = load('manifest');
+  const yaml = require('yaml');
+  const rawManifest = yaml.parse(fs.readFileSync(path.join(root, 'manifest.yml'), 'utf8'));
   const result = await validate(false);
-  if (!result.success) {
+  // @forge/manifest 13.10.0 lags Atlassian server schema on app.rovo (required before 5 Jan 2027).
+  const realErrors = (result.errors ?? []).filter((e) => !/app should NOT have additional property 'rovo'/.test(e.message ?? ''));
+  if (rawManifest?.app?.rovo) {
+    const r = rawManifest.app.rovo;
+    if (typeof r.tag !== 'string' || !r.tag || r.tag.length > 8) realErrors.push({ message: 'app.rovo.tag must be 1-8 chars' });
+    if (typeof r.description !== 'string' || !r.description || r.description.length > 100) realErrors.push({ message: 'app.rovo.description must be 1-100 chars' });
+    if (!Array.isArray(r.keywords) || r.keywords.join('').length > 50) realErrors.push({ message: 'app.rovo.keywords combined length must be <= 50 chars' });
+  }
+  if (realErrors.length > 0) {
     console.error('Manifest validation FAILED:');
-    for (const e of result.errors ?? []) console.error(`  - ${e.message}${e.reference ? ` (${e.reference})` : ''}`);
+    for (const e of realErrors) console.error(`  - ${e.message}${e.reference ? ` (${e.reference})` : ''}`);
     process.exit(1);
   }
   console.log('Manifest validation: OK');
@@ -35,7 +45,8 @@ function listFiles(dir) {
   const statsig = { getDeprecatedRuntimes: async () => [] };
   const logger = { info: (m) => console.log(m) };
   const files = listFiles(path.join(root, 'src'));
-  const results = await lint(files, result.manifestObject.typedContent, 'development', logger, statsig, { linter: { mode: 'client-side' } });
+  const manifestContent = result.manifestObject?.typedContent ?? rawManifest;
+  const results = await lint(files, manifestContent, 'development', logger, statsig, { linter: { mode: 'client-side' } });
   let errors = 0;
   let warnings = 0;
   for (const r of results) {
