@@ -100,6 +100,33 @@ export const subtleBox = xcss({
   padding: 'space.100',
 });
 
+export const shieldClosedStyle = xcss({
+  borderColor: 'color.border.danger',
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'radius.medium',
+  padding: 'space.150',
+  backgroundColor: 'color.background.danger',
+});
+
+export const shieldOpenStyle = xcss({
+  borderColor: 'color.border.success',
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'radius.medium',
+  padding: 'space.150',
+  backgroundColor: 'color.background.success',
+});
+
+export const shieldNeutralStyle = xcss({
+  borderColor: 'color.border',
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'radius.medium',
+  padding: 'space.150',
+  backgroundColor: 'color.background.neutral.subtle',
+});
+
 export function Quote({ children }: { children: string }) {
   return (
     <Box xcss={quoteStyle}>

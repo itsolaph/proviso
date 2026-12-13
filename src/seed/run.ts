@@ -10,7 +10,7 @@ import { adfParagraphs } from '../jira/adf';
 import { installGate } from '../jira/workflow';
 import type { Deps } from '../ports';
 import { processPage, reviewRule } from '../rules/service';
-import { loadSettings } from '../settings';
+import { loadSettings, saveSettings } from '../settings';
 import { getSetting, setSetting } from '../storage/repo';
 import * as repo from '../storage/repo';
 import type { SeedStepView } from '../shared/types';
@@ -156,7 +156,7 @@ const steps: Record<StepId, (env: SeedEnv, s: SeedState) => Promise<string | nul
     return `${confirmed} rules confirmed, 1 left for you to review.`;
   },
 
-  async project({ user, accountId }, s) {
+  async project({ deps, user, accountId }, s) {
     if (!s.projectId) {
       const key = s.projectKey ?? (await freeKey(SAMPLE_PROJECT.key, (k) => exists(user.requestJira(route`/rest/api/3/project/${k}`, { headers: JSON_HEADERS }))));
       s.projectKey = key;
@@ -195,6 +195,10 @@ const steps: Record<StepId, (env: SeedEnv, s: SeedState) => Promise<string | nul
     const pick = list.find((t) => t.name === 'Task') ?? list.find((t) => t.name === 'Story') ?? list[0];
     if (!pick) throw new Error('The new project has no issue types.');
     s.issueTypeId = String(pick.id);
+    const curSettings = await loadSettings(deps.db);
+    if (curSettings.projectKeys.length === 0 && s.projectKey) {
+      await saveSettings(deps.db, { ...curSettings, projectKeys: [s.projectKey] });
+    }
     return `Project ${s.projectKey} with ${SAMPLE_PROJECT.components.length} components.`;
   },
 
@@ -298,6 +302,12 @@ export async function resetSeed(env: SeedEnv): Promise<string[]> {
   const pageIds = Object.values(s.pages).map((p) => p.id);
   const issueIds = Object.values(s.issues).map((i) => i.id);
   await repo.purgeSample(env.deps.db, pageIds, issueIds);
+  if (s.projectKey) {
+    const curSettings = await loadSettings(env.deps.db);
+    if (curSettings.projectKeys.length === 1 && curSettings.projectKeys[0] === s.projectKey) {
+      await saveSettings(env.deps.db, { ...curSettings, projectKeys: [] });
+    }
+  }
   await repo.bumpRulesVersion(env.deps.db);
   await setSetting(env.deps.db, SEED_KEY, emptySeed());
   log.push('Removed sample rules, violations, waivers and check history.');

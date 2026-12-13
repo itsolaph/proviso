@@ -153,6 +153,7 @@ describe('sample workspace via the admin resolvers', () => {
 
     const data = (await A.getAdmin(req())).data;
     expect(data.stats).toMatchObject({ checked: 9, blocked: 4, rules: { confirmed: 5, proposed: 1 } });
+    expect(data.settings.projectKeys).toEqual(['PAY']);
     expect(data.rules[0].url).toContain(SITE);
 
     const retry = await A.seedRetry(req({ step: 'gate' }));
@@ -163,6 +164,7 @@ describe('sample workspace via the admin resolvers', () => {
     expect(reset.data.log).toEqual(['Deleted project PAY.', 'Deleting space TWDEMO (runs in the background).', 'Removed sample rules, violations, waivers and check history.']);
     expect(await repo.rulesByStatus(ctx.db, ['confirmed', 'proposed'])).toEqual([]);
     expect((await loadSeed(ctx.deps)).steps).toEqual({});
+    expect((await A.getAdmin(req())).data.settings.projectKeys).toEqual([]);
   });
 
   it('queues checks instead when LLM judgement is on', async () => {

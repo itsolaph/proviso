@@ -250,6 +250,34 @@ function GetStarted({ data, reload }: { data: AdminData; reload: () => Promise<v
         </Stack>
       </Box>
 
+      <Box xcss={cardStyle}>
+        <Stack space="space.150">
+          <Inline space="space.100" alignBlock="center">
+            <Heading size="small">Coding agents (MCP)</Heading>
+            <Lozenge appearance="new">Prevention-first</Lozenge>
+          </Inline>
+          <Text>
+            Expose check_plan, get_rules and explain_issue to Claude Code, Cursor or any MCP client so coding agents
+            catch broken decisions before editing files.
+          </Text>
+          <List type="ordered">
+            <ListItem>
+              In Atlassian Administration &gt; Apps &gt; Sites &gt; (your site) &gt; Connected apps &gt; Proviso &gt; Tools,
+              enable check_plan, get_rules and explain_issue.
+            </ListItem>
+            <ListItem>
+              Add the Forge MCP server in your coding agent (replace &lt;appId&gt; with the UUID from the installed app) and
+              load skill.md from the Proviso repository.
+            </ListItem>
+          </List>
+          <CodeBlock
+            language="bash"
+            text="claude mcp add --transport http proviso https://mcp.atlassian.com/forge/<appId>"
+            showLineNumbers={false}
+          />
+        </Stack>
+      </Box>
+
       <ModalTransition>
         {confirmReset && (
           <Modal onClose={() => setConfirmReset(false)} width="small">
@@ -375,7 +403,10 @@ function SettingsTab({ data, reload }: { data: AdminData; reload: () => Promise<
       <Stack space="space.050">
         <Label labelFor="projects">Jira projects to check</Label>
         <Textfield id="projects" value={projects} onChange={(e) => setProjects(e.target.value)} placeholder="All projects" />
-        <HelperMessage>Comma-separated project keys. Leave empty to check every project.</HelperMessage>
+        <HelperMessage>
+          Comma-separated project keys (recommended so unrelated projects on this site are not checked). Creating the
+          sample workspace scopes to its demo project automatically if left empty.
+        </HelperMessage>
       </Stack>
       <Inline space="space.100" alignBlock="center">
         <Toggle id="llm-extract" isChecked={s.llmExtraction} onChange={() => setS({ ...s, llmExtraction: !s.llmExtraction })} />

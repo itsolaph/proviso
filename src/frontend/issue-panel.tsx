@@ -45,6 +45,9 @@ import {
   call,
   cardStyle,
   isoDay,
+  shieldClosedStyle,
+  shieldNeutralStyle,
+  shieldOpenStyle,
   subtleBox,
   timeAgo,
 } from './shared';
@@ -54,32 +57,51 @@ const POLL_LIMIT_MS = 90_000;
 
 function GateHeader({ data, busy, onRecheck }: { data: PanelData; busy: boolean; onRecheck: () => void }) {
   const checking = busy || data.state === 'queued';
+  const neverChecked = data.state === 'never' && !data.items.length;
+  const closed = data.counts.open > 0;
+  const clear = !neverChecked && !closed && data.counts.warn === 0 && data.counts.review === 0 && data.counts.waived === 0;
+  const boxStyle = neverChecked ? shieldNeutralStyle : closed ? shieldClosedStyle : shieldOpenStyle;
+
   let status: React.ReactNode;
-  if (data.state === 'never' && !data.items.length) status = <Lozenge>Not checked yet</Lozenge>;
-  else if (data.counts.open > 0) status = <Lozenge appearance="removed" isBold>{`Ship gate closed · ${data.counts.open} blocking`}</Lozenge>;
+  if (neverChecked) status = <Lozenge>Not checked yet</Lozenge>;
+  else if (closed) status = <Lozenge appearance="removed" isBold>{`Ship gate closed · ${data.counts.open} blocking`}</Lozenge>;
+  else if (clear) status = <Lozenge appearance="success" isBold>{`Ship ready · ${data.counts.passed} rule${data.counts.passed === 1 ? '' : 's'} clear`}</Lozenge>;
   else status = <Lozenge appearance="success" isBold>Ship gate open</Lozenge>;
+
   return (
-    <Inline spread="space-between" alignBlock="center">
-      <Inline space="space.100" alignBlock="center">
-        {status}
-        {data.counts.warn > 0 && <Lozenge appearance="moved">{`${data.counts.warn} warning${data.counts.warn === 1 ? '' : 's'}`}</Lozenge>}
-        {data.counts.review > 0 && <Lozenge appearance="new">{`${data.counts.review} to review`}</Lozenge>}
-        {data.counts.waived > 0 && <Lozenge>{`${data.counts.waived} risk accepted`}</Lozenge>}
-      </Inline>
-      <Inline space="space.100" alignBlock="center">
-        {checking ? (
-          <Inline space="space.050" alignBlock="center">
-            <Spinner size="small" label="Checking" />
-            <Text size="small" color="color.text.subtle">Checking…</Text>
+    <Box xcss={boxStyle}>
+      <Stack space="space.075">
+        <Inline spread="space-between" alignBlock="center" shouldWrap>
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            {status}
+            {data.counts.warn > 0 && <Lozenge appearance="moved">{`${data.counts.warn} warning${data.counts.warn === 1 ? '' : 's'}`}</Lozenge>}
+            {data.counts.review > 0 && <Lozenge appearance="new">{`${data.counts.review} to review`}</Lozenge>}
+            {data.counts.waived > 0 && <Lozenge>{`${data.counts.waived} waived`}</Lozenge>}
+            {data.counts.passed > 0 && !clear && <Lozenge appearance="success">{`${data.counts.passed} passed`}</Lozenge>}
           </Inline>
-        ) : (
-          <Text size="small" color="color.text.subtlest">{`Checked ${timeAgo(data.checkedAt)}`}</Text>
-        )}
-        <Button appearance="subtle" spacing="compact" onClick={onRecheck} isDisabled={checking}>
-          Re-check
-        </Button>
-      </Inline>
-    </Inline>
+          <Inline space="space.100" alignBlock="center">
+            {checking ? (
+              <Inline space="space.050" alignBlock="center">
+                <Spinner size="small" label="Checking" />
+                <Text size="small" color="color.text.subtle">Checking…</Text>
+              </Inline>
+            ) : (
+              <Text size="small" color="color.text.subtlest">{`Checked ${timeAgo(data.checkedAt)}`}</Text>
+            )}
+            <Button appearance="subtle" spacing="compact" onClick={onRecheck} isDisabled={checking}>
+              Re-check
+            </Button>
+          </Inline>
+        </Inline>
+        <Text size="small" color="color.text.subtle">
+          {neverChecked
+            ? 'Click Re-check to evaluate this work item against confirmed Confluence decision records.'
+            : closed
+              ? `Transition to Done is blocked until resolved or waived${data.twoPartyWaivers ? ' (two-party sign-off required, max 30 days)' : ''}.`
+              : `${data.confirmedRules} confirmed decision rule${data.confirmedRules === 1 ? '' : 's'} active on this site.`}
+        </Text>
+      </Stack>
+    </Box>
   );
 }
 
@@ -364,7 +386,7 @@ function RelatedContext({ data }: { data: PanelData }) {
     <Stack space="space.075">
       <Inline spread="space-between" alignBlock="center">
         <Heading size="xsmall">Related context</Heading>
-        <Lozenge>{ctx.backend === 'teamwork-graph' ? 'Teamwork Graph' : 'Jira links'}</Lozenge>
+        <Lozenge>{ctx.backend === 'teamwork-graph' ? 'Teamwork Graph (Preview)' : 'Local graph (Jira links)'}</Lozenge>
       </Inline>
       {ctx.linkedPages.map((p) => (
         <Text key={p.id}>{`Linked page: ${p.title}`}</Text>
