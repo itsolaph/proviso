@@ -101,15 +101,35 @@ describe('issue panel model', () => {
     expect(p.counts).toMatchObject({ open: 1, passed: 1 });
   });
 
-  it('withholds quotes from restricted pages and shows active waivers', () => {
+  it('withholds quotes from restricted pages and shows active and pending waivers with expiry countdown', () => {
+    const now = new Date('2026-11-20T12:00:00.000Z');
     const p = buildPanel({
       ...base,
       violations: [violation(r1, { status: 'waived', waiverId: 'w' })],
       waivers: [{ id: 'w', violationId: 'x', issueId: '1', issueKey: 'PAY-1', ruleId: r1.id, ownerAccountId: 'o', reason: 'ok', expiresOn: '2026-12-01', status: 'active', createdBy: 'c', createdAt: 't' }],
       visiblePages: new Set(),
+      currentUserId: 'o',
+      twoPartyWaivers: true,
+      now,
     });
-    expect(p.items[0]).toMatchObject({ quote: null, source: { restricted: true, url: null, title: 'Restricted page' }, waiver: { ownerAccountId: 'o' } });
+    expect(p.items[0]).toMatchObject({
+      quote: null,
+      source: { restricted: true, url: null, title: 'Restricted page' },
+      waiver: { ownerAccountId: 'o', createdBy: 'c', status: 'active', daysRemaining: 11 },
+    });
     expect(p.gateMessage).toBeNull();
+
+    const pending = buildPanel({
+      ...base,
+      violations: [violation(r1, { status: 'open', waiverId: 'wp' })],
+      waivers: [{ id: 'wp', violationId: 'x', issueId: '1', issueKey: 'PAY-1', ruleId: r1.id, ownerAccountId: 'lead', reason: 'waiting', expiresOn: '2026-11-25', status: 'pending', createdBy: 'dev', createdAt: 't' }],
+      visiblePages: new Set(['100']),
+      currentUserId: 'lead',
+      twoPartyWaivers: true,
+      now,
+    });
+    expect(pending.items[0].waiver).toMatchObject({ status: 'pending', ownerAccountId: 'lead', createdBy: 'dev', daysRemaining: 5 });
+    expect(pending.gateMessage).toContain('1 open blocking violation');
   });
 
   it('orders open blocking first and handles never-checked issues', () => {

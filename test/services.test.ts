@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptRisk, checkIssue, enqueueRechecksForRules, expireWaivers, markFixed, revokeWaiver, ActionError } from '../src/check/service';
+import { acceptRisk, approveWaiver, checkIssue, declineWaiver, enqueueRechecksForRules, expireWaivers, markFixed, revokeWaiver, ActionError } from '../src/check/service';
 import { processPage, reviewRule } from '../src/rules/service';
 import { SAMPLE_ISSUES, SAMPLE_PAGES } from '../src/seed/content';
 import { saveSettings } from '../src/settings';
@@ -175,15 +175,38 @@ describe('checks and actions', () => {
     await expect(markFixed(ctx.deps, '5002', v.id, 'x')).rejects.toThrow('no longer exists');
   });
 
-  it('waivers open the gate, expire, reopen it and mention the owner', async () => {
+  it('blocking waivers enforce two-party approval, open the gate on sign-off, expire and reopen', async () => {
     const ctx = await seeded();
     await checkIssue(ctx.deps, 'PAY-1');
     const [v] = await repo.violationsForIssue(ctx.db, '5000');
+
+    // Self-waiver and short reasons are rejected.
+    await expect(acceptRisk(ctx.deps, '5000', v.id, { ownerAccountId: 'acc-dev', reason: 'Vendor redaction lands next sprint.', expiresOn: '2026-11-03' }, 'acc-dev')).rejects.toMatchObject({
+      fieldErrors: { owner: expect.stringContaining('cannot be self-waived') },
+    });
     await expect(acceptRisk(ctx.deps, '5000', v.id, { ownerAccountId: OWNER, reason: 'short', expiresOn: '2026-11-03' }, 'acc-dev')).rejects.toMatchObject({
       fieldErrors: { reason: expect.any(String) },
     });
-    const w = await acceptRisk(ctx.deps, '5000', v.id, { ownerAccountId: OWNER, reason: 'Vendor redaction lands next sprint.', expiresOn: '2026-11-03' }, 'acc-dev');
+    // Blocking waivers are capped at 30 days.
+    await expect(acceptRisk(ctx.deps, '5000', v.id, { ownerAccountId: OWNER, reason: 'Vendor redaction lands next quarter.', expiresOn: '2027-01-15' }, 'acc-dev')).rejects.toMatchObject({
+      fieldErrors: { expiresOn: expect.stringContaining('30 days') },
+    });
+
+    // Step 1: requester opens a pending waiver; the ship gate stays closed until the risk owner approves.
+    const pending = await acceptRisk(ctx.deps, '5000', v.id, { ownerAccountId: OWNER, reason: 'Vendor redaction lands next sprint.', expiresOn: '2026-11-03' }, 'acc-dev');
+    expect(pending.status).toBe('pending');
+    expect(ctx.jira.property('5000')).toMatchObject({ open: 1, waived: 0 });
+    expect(JSON.stringify(ctx.jira.comments[0].body)).toContain(OWNER);
+
+    // Requester and unrelated third parties cannot approve the pending waiver.
+    await expect(approveWaiver(ctx.deps, '5000', v.id, 'acc-dev')).rejects.toThrow('cannot approve your own');
+    await expect(approveWaiver(ctx.deps, '5000', v.id, 'acc-other')).rejects.toThrow('Only the designated risk owner');
+
+    // Step 2: designated owner approves -> ship gate opens.
+    const w = await approveWaiver(ctx.deps, '5000', v.id, OWNER);
+    expect(w.status).toBe('active');
     expect(ctx.jira.property('5000')).toMatchObject({ open: 0, waived: 1 });
+
     // Re-check while waived keeps the waiver.
     await checkIssue(ctx.deps, 'PAY-1');
     expect((await repo.getViolation(ctx.db, v.id))?.status).toBe('waived');
@@ -195,22 +218,43 @@ describe('checks and actions', () => {
     expect(await expireWaivers(ctx.deps)).toEqual({ expired: 1, failed: 0 });
     expect(await repo.getViolation(ctx.db, v.id)).toMatchObject({ status: 'open', note: 'Waiver expired on 2026-11-03.' });
     expect(ctx.jira.property('5000')?.open).toBe(1);
-    expect(JSON.stringify(ctx.jira.comments[0].body)).toContain(OWNER);
+    expect(JSON.stringify(ctx.jira.comments[1].body)).toContain(OWNER);
     expect((await repo.waiversForIssue(ctx.db, '5000'))[0]).toMatchObject({ id: w.id, status: 'expired' });
     // Running again does nothing.
     expect(await expireWaivers(ctx.deps)).toEqual({ expired: 0, failed: 0 });
   });
 
-  it('revoking a waiver reopens the violation', async () => {
+  it('declining or revoking a waiver keeps or reopens the violation, and solo/warn waivers activate immediately', async () => {
     const ctx = await seeded();
     await checkIssue(ctx.deps, 'PAY-1');
     const [v] = await repo.violationsForIssue(ctx.db, '5000');
     await expect(revokeWaiver(ctx.deps, '5000', v.id, 'x')).rejects.toThrow('not waived');
-    await acceptRisk(ctx.deps, '5000', v.id, { ownerAccountId: OWNER, reason: 'Accepted for the beta only.', expiresOn: '2026-12-01' }, 'x');
+
+    // Pending request can be declined by the designated owner.
+    await acceptRisk(ctx.deps, '5000', v.id, { ownerAccountId: OWNER, reason: 'Accepted for the beta only.', expiresOn: '2026-12-01' }, 'acc-dev');
+    await expect(declineWaiver(ctx.deps, '5000', v.id, 'acc-stranger')).rejects.toThrow('Only the requester or designated risk owner');
+    await declineWaiver(ctx.deps, '5000', v.id, OWNER);
+    expect((await repo.getViolation(ctx.db, v.id))?.waiverId).toBeNull();
+    expect((await repo.waiversForIssue(ctx.db, '5000'))[0].status).toBe('declined');
+
+    // Solo sandbox mode (twoPartyWaivers: false) activates blocking waivers in one step.
+    await saveSettings(ctx.db, { twoPartyWaivers: false });
+    const solo = await acceptRisk(ctx.deps, '5000', v.id, { ownerAccountId: OWNER, reason: 'Accepted for the beta only.', expiresOn: '2026-12-01' }, OWNER);
+    expect(solo.status).toBe('active');
+    expect(ctx.jira.property('5000')?.open).toBe(0);
     await revokeWaiver(ctx.deps, '5000', v.id, 'x');
     expect((await repo.getViolation(ctx.db, v.id))?.status).toBe('open');
-    expect((await repo.waiversForIssue(ctx.db, '5000'))[0].status).toBe('revoked');
+    expect((await repo.waiversForIssue(ctx.db, '5000')).find((x) => x.id === solo.id)?.status).toBe('revoked');
     expect(ctx.jira.property('5000')?.open).toBe(1);
+
+    // Warning-severity violations activate immediately even when two-party blocking waivers are on.
+    await saveSettings(ctx.db, { twoPartyWaivers: true });
+    await checkIssue(ctx.deps, 'PAY-9');
+    const [warnV] = await repo.violationsForIssue(ctx.db, '5008');
+    expect(warnV.severity).toBe('warn');
+    const warnW = await acceptRisk(ctx.deps, '5008', warnV.id, { ownerAccountId: OWNER, reason: 'Tracked in observability sprint.', expiresOn: '2027-01-15' }, OWNER);
+    expect(warnW.status).toBe('active');
+    expect((await repo.getViolation(ctx.db, warnV.id))?.status).toBe('waived');
   });
 
   it('queues re-checks for in-scope issues, retrying JQL without components', async () => {

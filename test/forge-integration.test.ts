@@ -57,6 +57,7 @@ const C = confluence.handler as unknown as Defs;
 const A = admin.handler as unknown as Defs;
 
 const ACCOUNT = '5b10ac8d82e05b22cc7d4ef5';
+const APPROVER = '7a20bd9e93f16c33dd8e5fa6';
 const SITE = 'https://example.atlassian.net';
 
 /** A fake Jira + Confluence site that implements just enough REST for the seeder, panels and actions. */
@@ -112,7 +113,7 @@ function fakeSite(ctx: Awaited<ReturnType<typeof makeDeps>>, opts: { admin?: boo
   return http;
 }
 
-const req = (payload: Record<string, unknown> = {}, extension: Record<string, unknown> = {}) => ({ payload, context: { accountId: ACCOUNT, cloudId: 'cloud', extension } });
+const req = (payload: Record<string, unknown> = {}, extension: Record<string, unknown> = {}, accountId = ACCOUNT) => ({ payload, context: { accountId, cloudId: 'cloud', extension } });
 
 async function seedAll() {
   const ctx = await makeDeps();
@@ -221,16 +222,37 @@ describe('issue panel resolvers', () => {
     expect(d.context.notes[0]).toContain('Teamwork Graph unavailable');
   });
 
-  it('runs the waiver flow and mark fixed through resolvers', async () => {
+  it('runs the two-party waiver flow and mark fixed through resolvers', async () => {
     const { ctx } = await seedAll();
     const violationId = '5000:100:ADR-007.1';
-    const bad = await P.acceptRisk(req({ violationId, ownerAccountId: ACCOUNT, reason: 'no', expiresOn: '2026-11-10' }, ext));
+    const selfAttempt = await P.acceptRisk(req({ violationId, ownerAccountId: ACCOUNT, reason: 'Redaction ships in the next release.', expiresOn: '2026-11-10' }, ext));
+    expect(selfAttempt.ok).toBe(false);
+    expect(selfAttempt.fieldErrors).toHaveProperty('owner');
+
+    const bad = await P.acceptRisk(req({ violationId, ownerAccountId: APPROVER, reason: 'no', expiresOn: '2026-11-10' }, ext));
     expect(bad.ok).toBe(false);
     expect(bad.fieldErrors).toHaveProperty('reason');
-    const good = await P.acceptRisk(req({ violationId, ownerAccountId: ACCOUNT, reason: 'Redaction ships in the next release.', expiresOn: '2026-11-10' }, ext));
-    expect(good.data.expiresOn).toBe('2026-11-10');
+
+    const pending = await P.acceptRisk(req({ violationId, ownerAccountId: APPROVER, reason: 'Redaction ships in the next release.', expiresOn: '2026-11-10' }, ext));
+    expect(pending.ok).toBe(true);
+    expect(pending.data).toMatchObject({ expiresOn: '2026-11-10', status: 'pending' });
+    expect(ctx.jira.property('5000')?.open).toBe(1);
+
+    // Requester cannot self-approve; designated risk owner approves and opens the gate.
+    const selfApprove = await P.approveWaiver(req({ violationId }, ext, ACCOUNT));
+    expect(selfApprove.ok).toBe(false);
+    const approved = await P.approveWaiver(req({ violationId }, ext, APPROVER));
+    expect(approved.ok).toBe(true);
+    expect(approved.data.status).toBe('active');
     expect(ctx.jira.property('5000')?.open).toBe(0);
+
     expect((await P.revokeWaiver(req({ violationId }, ext))).ok).toBe(true);
+    expect(ctx.jira.property('5000')?.open).toBe(1);
+
+    // Pending requests can also be declined cleanly.
+    expect((await P.acceptRisk(req({ violationId, ownerAccountId: APPROVER, reason: 'Temporary exception for hotfix.', expiresOn: '2026-11-10' }, ext))).ok).toBe(true);
+    expect((await P.declineWaiver(req({ violationId }, ext, APPROVER))).ok).toBe(true);
+
     expect((await P.markFixed(req({ violationId }, ext))).ok).toBe(true);
     expect((await P.recheck(req({}, ext))).data.queued).toBe(true);
     expect((await repo.getIssueCheck(ctx.db, '5000'))?.state).toBe('queued');

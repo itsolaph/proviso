@@ -391,8 +391,12 @@ function SettingsTab({ data, reload }: { data: AdminData; reload: () => Promise<
         <HelperMessage>Runs on Atlassian through Forge LLM. Verdicts must cite text from the work item, or they become “needs review”.</HelperMessage>
       </Stack>
       <Inline space="space.100" alignBlock="center">
+        <Toggle id="two-party" isChecked={s.twoPartyWaivers} onChange={() => setS({ ...s, twoPartyWaivers: !s.twoPartyWaivers })} />
+        <Label labelFor="two-party">Require two-party approval for blocking waivers (max 30 days; switch off only for single-user sandboxes)</Label>
+      </Inline>
+      <Inline space="space.100" alignBlock="center">
         <Toggle id="twg" isChecked={s.teamworkGraph} onChange={() => setS({ ...s, teamworkGraph: !s.teamworkGraph })} />
-        <Label labelFor="twg">Use Teamwork Graph for related context (pull requests, page owners). Falls back to Jira links.</Label>
+        <Label labelFor="twg">Use Teamwork Graph (Preview — EAP) for related context (pull requests, page owners). Falls back to Jira links.</Label>
       </Inline>
       <Inline space="space.100">
         <Button appearance="primary" onClick={save}>

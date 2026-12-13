@@ -120,6 +120,9 @@ export function mergeVerdicts({ issueId, issueKey, existing, verdicts, rules, no
       out.push({ ...fresh, status: 'waived', waiverId: prev.waiverId, note: prev.note, firstSeenAt: prev.firstSeenAt });
     } else if (prev?.status === 'fix_claimed' && fresh.status === 'open') {
       out.push({ ...fresh, note: 'Marked fixed, but the re-check still finds a violation.' });
+    } else if (prev?.waiverId && prev.status === 'open' && fresh.status === 'open') {
+      // Keep a pending two-party waiver request attached across re-checks while the violation stays open.
+      out.push({ ...fresh, waiverId: prev.waiverId, note: prev.note, firstSeenAt: prev.firstSeenAt });
     } else {
       out.push(fresh);
     }

@@ -35,7 +35,7 @@ import {
   mergeVerdicts,
   shortRuleLabel,
 } from './violations';
-import { Waiver, WaiverInput, expiryComment, todayUtc, validateWaiverInput } from './waivers';
+import { Waiver, WaiverInput, expiryComment, todayUtc, validateWaiverInput, waiverRequestedComment } from './waivers';
 
 export interface CheckOutcome {
   issueKey: string;
@@ -155,10 +155,20 @@ export async function acceptRisk(
 ): Promise<Waiver> {
   const v = await loadViolationFor(deps, violationId, issueId);
   if (!['open', 'fix_claimed', 'needs_review'].includes(v.status)) throw new ActionError('This violation cannot be waived in its current state.');
+  const settings = await loadSettings(deps.db);
   const nowDate = deps.now();
-  const parsed = validateWaiverInput(input, nowDate);
+  const parsed = validateWaiverInput(input, nowDate, {
+    severity: v.severity,
+    actorAccountId: actor,
+    twoPartyWaivers: settings.twoPartyWaivers,
+  });
   if (!parsed.ok) throw new ActionError('Please fix the highlighted fields.', parsed.errors as Record<string, string>);
   const now = iso(nowDate);
+  const needsApproval = v.severity === 'block' && settings.twoPartyWaivers;
+  if (v.waiverId) {
+    const existing = (await waiversForIssue(deps.db, v.issueId)).find((x) => x.id === v.waiverId && x.status === 'pending');
+    if (existing) await upsertWaiver(deps.db, { ...existing, status: 'declined' });
+  }
   const waiver: Waiver = {
     id: newId(),
     violationId: v.id,
@@ -168,17 +178,99 @@ export async function acceptRisk(
     ownerAccountId: parsed.value.ownerAccountId,
     reason: parsed.value.reason,
     expiresOn: parsed.value.expiresOn,
-    status: 'active',
+    status: needsApproval ? 'pending' : 'active',
     createdBy: actor,
     createdAt: now,
   };
   await upsertWaiver(deps.db, waiver);
-  await upsertViolations(deps.db, [
-    { ...v, status: 'waived', waiverId: waiver.id, note: `Risk accepted until ${waiver.expiresOn}.`, lastCheckedAt: now },
-  ]);
-  await audit(deps.db, actor, 'waiver.create', v.id, { issue: v.issueKey, rule: v.ruleKey, expiresOn: waiver.expiresOn, owner: waiver.ownerAccountId }, now);
+  if (needsApproval) {
+    await upsertViolations(deps.db, [
+      { ...v, waiverId: waiver.id, note: `Waiver requested until ${waiver.expiresOn}; awaiting approval from the risk owner.`, lastCheckedAt: now },
+    ]);
+    await audit(
+      deps.db,
+      actor,
+      'waiver.request',
+      v.id,
+      { issue: v.issueKey, rule: v.ruleKey, expiresOn: waiver.expiresOn, owner: waiver.ownerAccountId },
+      now,
+    );
+    const [rule] = await rulesByIds(deps.db, [v.ruleId]);
+    const label = rule ? shortRuleLabel(rule, 80) : v.ruleKey;
+    await deps.jira.addComment(v.issueId, waiverRequestedComment(waiver, label)).catch(() => undefined);
+  } else {
+    await upsertViolations(deps.db, [
+      { ...v, status: 'waived', waiverId: waiver.id, note: `Risk accepted until ${waiver.expiresOn}.`, lastCheckedAt: now },
+    ]);
+    await audit(
+      deps.db,
+      actor,
+      'waiver.create',
+      v.id,
+      { issue: v.issueKey, rule: v.ruleKey, expiresOn: waiver.expiresOn, owner: waiver.ownerAccountId },
+      now,
+    );
+  }
   await refreshProperty(deps, v.issueId);
   return waiver;
+}
+
+/** Two-party approval: only the designated risk owner (never the requester) can activate a pending blocking waiver. */
+export async function approveWaiver(deps: Deps, issueId: string, violationId: string, actor: string): Promise<Waiver> {
+  const v = await loadViolationFor(deps, violationId, issueId);
+  if (v.status === 'waived' || v.status === 'resolved' || !v.waiverId) {
+    throw new ActionError('No pending waiver request found for this violation.');
+  }
+  const w = (await waiversForIssue(deps.db, v.issueId)).find((x) => x.id === v.waiverId);
+  if (!w || w.status !== 'pending') throw new ActionError('No pending waiver request found for this violation.');
+  if (actor === w.createdBy) {
+    throw new ActionError('You cannot approve your own waiver request. Ask the designated risk owner to approve it.');
+  }
+  if (actor !== w.ownerAccountId) {
+    throw new ActionError('Only the designated risk owner can approve this waiver.');
+  }
+  const nowDate = deps.now();
+  const now = iso(nowDate);
+  if (w.expiresOn < todayUtc(nowDate)) {
+    await upsertWaiver(deps.db, { ...w, status: 'expired' });
+    await upsertViolations(deps.db, [{ ...v, waiverId: null, note: `Waiver request expired on ${w.expiresOn}.`, lastCheckedAt: now }]);
+    await refreshProperty(deps, v.issueId);
+    throw new ActionError('This waiver request has already expired. Submit a new request.');
+  }
+  const active: Waiver = { ...w, status: 'active' };
+  await upsertWaiver(deps.db, active);
+  await upsertViolations(deps.db, [
+    { ...v, status: 'waived', waiverId: active.id, note: `Risk accepted until ${active.expiresOn} (two-party approved).`, lastCheckedAt: now },
+  ]);
+  await audit(
+    deps.db,
+    actor,
+    'waiver.approve',
+    v.id,
+    { issue: v.issueKey, rule: v.ruleKey, expiresOn: active.expiresOn, requester: active.createdBy, owner: actor },
+    now,
+  );
+  await refreshProperty(deps, v.issueId);
+  return active;
+}
+
+/** Cancel (by requester) or decline (by designated risk owner) a pending waiver request. */
+export async function declineWaiver(deps: Deps, issueId: string, violationId: string, actor: string): Promise<void> {
+  const v = await loadViolationFor(deps, violationId, issueId);
+  if (!v.waiverId) throw new ActionError('No pending waiver request found for this violation.');
+  const w = (await waiversForIssue(deps.db, v.issueId)).find((x) => x.id === v.waiverId);
+  if (!w || w.status !== 'pending') throw new ActionError('No pending waiver request found for this violation.');
+  if (actor !== w.createdBy && actor !== w.ownerAccountId) {
+    throw new ActionError('Only the requester or designated risk owner can cancel or decline this waiver request.');
+  }
+  const now = iso(deps.now());
+  const cancelled = actor === w.createdBy;
+  await upsertWaiver(deps.db, { ...w, status: 'declined' });
+  await upsertViolations(deps.db, [
+    { ...v, waiverId: null, note: cancelled ? 'Waiver request cancelled.' : 'Waiver request declined by the risk owner.', lastCheckedAt: now },
+  ]);
+  await audit(deps.db, actor, cancelled ? 'waiver.cancel' : 'waiver.decline', v.id, { issue: v.issueKey, rule: v.ruleKey }, now);
+  await refreshProperty(deps, v.issueId);
 }
 
 export async function revokeWaiver(deps: Deps, issueId: string, violationId: string, actor: string): Promise<void> {

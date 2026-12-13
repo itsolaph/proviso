@@ -9,7 +9,17 @@ import {
   shortRuleLabel,
   violationId,
 } from '../src/check/violations';
-import { MAX_WAIVER_DAYS, dueForExpiry, expiryComment, isExpired, todayUtc, validateWaiverInput } from '../src/check/waivers';
+import {
+  MAX_BLOCK_WAIVER_DAYS,
+  MAX_WAIVER_DAYS,
+  daysUntilExpiry,
+  dueForExpiry,
+  expiryComment,
+  isExpired,
+  todayUtc,
+  validateWaiverInput,
+  waiverRequestedComment,
+} from '../src/check/waivers';
 import { VALIDATOR_EXPRESSION } from '../src/jira/validator';
 import { rule } from './helpers';
 
@@ -169,10 +179,60 @@ describe('waivers', () => {
     expect(dueForExpiry([w, { ...w, expiresOn: '2027-01-01' }], now)).toHaveLength(1);
   });
 
-  it('builds an ADF comment that mentions the owner', () => {
+  it('enforces two-party governance and 30-day cap for blocking waivers', () => {
+    const selfBlock = validateWaiverInput(
+      { ownerAccountId: '5b10ac8d82e05b22cc7d4ef5', reason: 'Shipping hotfix today.', expiresOn: '2026-11-10' },
+      now,
+      { severity: 'block', actorAccountId: '5b10ac8d82e05b22cc7d4ef5', twoPartyWaivers: true },
+    );
+    expect(selfBlock.ok).toBe(false);
+    expect(!selfBlock.ok && selfBlock.errors.owner).toContain('cannot be self-waived');
+
+    const tooLongBlock = validateWaiverInput(
+      { ownerAccountId: 'approver-99', reason: 'Vendor fix ships next quarter.', expiresOn: '2026-12-15' },
+      now,
+      { severity: 'block', actorAccountId: 'requester-1', twoPartyWaivers: true },
+    );
+    expect(tooLongBlock.ok).toBe(false);
+    expect(!tooLongBlock.ok && tooLongBlock.errors.expiresOn).toContain(String(MAX_BLOCK_WAIVER_DAYS));
+
+    const validBlock = validateWaiverInput(
+      { ownerAccountId: 'approver-99', reason: 'Vendor redaction lands next sprint.', expiresOn: '2026-11-20' },
+      now,
+      { severity: 'block', actorAccountId: 'requester-1', twoPartyWaivers: true },
+    );
+    expect(validBlock.ok).toBe(true);
+
+    // Warnings still allow self-ownership and up to 180 days.
+    const validWarn = validateWaiverInput(
+      { ownerAccountId: 'requester-1', reason: 'Tracked in Q1 cleanup backlog.', expiresOn: '2027-02-01' },
+      now,
+      { severity: 'warn', actorAccountId: 'requester-1', twoPartyWaivers: true },
+    );
+    expect(validWarn.ok).toBe(true);
+    expect(daysUntilExpiry('2026-11-02', now)).toBe(0);
+    expect(daysUntilExpiry('2026-11-12', now)).toBe(10);
+    expect(daysUntilExpiry('2026-11-01', now)).toBe(-1);
+  });
+
+  it('keeps pending waiver requests attached across re-checks while open', () => {
+    const [open] = merge([], [verdict(r1.id, 'violates')]);
+    const [kept] = merge([{ ...open, waiverId: 'w-pending', note: 'Awaiting approval.' }], [verdict(r1.id, 'violates')]);
+    expect(kept).toMatchObject({ status: 'open', waiverId: 'w-pending', note: 'Awaiting approval.' });
+  });
+
+  it('builds ADF comments for waiver requests and expiries mentioning the owner', () => {
     const c = expiryComment({ ownerAccountId: 'acc-1', expiresOn: '2026-11-01', reason: 'because' }, 'ADR-007.1 PII');
     const nodes = c.content[0].content;
     expect(nodes.find((n) => n.type === 'mention')).toEqual({ type: 'mention', attrs: { id: 'acc-1' } });
     expect(JSON.stringify(c)).toContain('ADR-007.1 PII');
+
+    const reqComment = waiverRequestedComment(
+      { ownerAccountId: 'acc-lead', createdBy: 'acc-dev', expiresOn: '2026-11-15', reason: 'Redaction lands Friday.' },
+      'ADR-007.1 PII',
+    );
+    expect(JSON.stringify(reqComment)).toContain('acc-lead');
+    expect(JSON.stringify(reqComment)).toContain('acc-dev');
+    expect(JSON.stringify(reqComment)).toContain('ship gate remains closed');
   });
 });

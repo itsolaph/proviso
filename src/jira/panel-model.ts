@@ -2,7 +2,7 @@
  * Issue panel view model (pure): combines stored violations, rules, the last check and related context.
  */
 import { gateMessage, computeProperty, Violation } from '../check/violations';
-import type { Waiver } from '../check/waivers';
+import { daysUntilExpiry, Waiver } from '../check/waivers';
 import { pageVersionUrl } from '../confluence/client';
 import type { RelatedContext } from '../graph/types';
 import type { Rule } from '../rules/schema';
@@ -23,6 +23,9 @@ export interface PanelInput {
   visiblePages: Set<string>;
   context: RelatedContext | null;
   canAct: boolean;
+  currentUserId?: string;
+  twoPartyWaivers?: boolean;
+  now?: Date;
 }
 
 const ORDER: Record<string, number> = { open: 0, fix_claimed: 1, needs_review: 2, waived: 3 };
@@ -40,6 +43,7 @@ function sourceOf(rule: Rule | undefined, pageId: string, siteUrl: string, visib
 
 export function buildPanel(input: PanelInput): PanelData {
   const { violations, rules, check, siteUrl, visiblePages } = input;
+  const now = input.now ?? new Date();
   const owners = new Map((input.context?.sourcePageOwners ?? []).map((o) => [o.pageId, o.accountIds]));
   const waiverById = new Map(input.waivers.map((w) => [w.id, w]));
   const scopeReasons = new Map((check?.results ?? []).map((r) => [r.ruleId, r.scopeReasons]));
@@ -66,7 +70,17 @@ export function buildPanel(input: PanelInput): PanelData {
         quoteVerified: rule?.quoteVerified ?? false,
         source,
         ownerAccountIds: source.restricted ? [] : owners.get(pageId) ?? [],
-        waiver: w && w.status === 'active' ? { ownerAccountId: w.ownerAccountId, reason: w.reason, expiresOn: w.expiresOn } : null,
+        waiver:
+          w && (w.status === 'active' || w.status === 'pending')
+            ? {
+                ownerAccountId: w.ownerAccountId,
+                createdBy: w.createdBy,
+                reason: w.reason,
+                expiresOn: w.expiresOn,
+                status: w.status,
+                daysRemaining: daysUntilExpiry(w.expiresOn, now),
+              }
+            : null,
         firstSeenAt: v.firstSeenAt,
         scopeReasons: scopeReasons.get(v.ruleId) ?? [],
       };
@@ -105,5 +119,7 @@ export function buildPanel(input: PanelInput): PanelData {
       : null,
     canAct: input.canAct,
     confirmedRules: input.confirmedRules,
+    currentUserId: input.currentUserId ?? '',
+    twoPartyWaivers: input.twoPartyWaivers ?? true,
   };
 }

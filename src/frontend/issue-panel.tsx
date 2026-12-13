@@ -83,22 +83,41 @@ function GateHeader({ data, busy, onRecheck }: { data: PanelData; busy: boolean;
   );
 }
 
+function expiryLabel(expiresOn: string, daysRemaining: number): string {
+  if (daysRemaining < 0) return `expired on ${expiresOn}`;
+  if (daysRemaining === 0) return `expires today (${expiresOn})`;
+  if (daysRemaining === 1) return `expires tomorrow (${expiresOn})`;
+  return `expires ${expiresOn} (${daysRemaining} days left)`;
+}
+
 function ViolationCard({
   v,
   canAct,
+  currentUserId,
+  twoPartyWaivers,
   onMarkFixed,
   onAcceptRisk,
+  onApproveWaiver,
+  onDeclineWaiver,
   onRevoke,
   busy,
 }: {
   v: PanelViolation;
   canAct: boolean;
+  currentUserId: string;
+  twoPartyWaivers: boolean;
   onMarkFixed: (v: PanelViolation) => void;
   onAcceptRisk: (v: PanelViolation) => void;
+  onApproveWaiver: (v: PanelViolation) => void;
+  onDeclineWaiver: (v: PanelViolation) => void;
   onRevoke: (v: PanelViolation) => void;
   busy: boolean;
 }) {
   const blocking = v.severity === 'block' && (v.status === 'open' || v.status === 'fix_claimed');
+  const pending = v.waiver?.status === 'pending' ? v.waiver : null;
+  const activeWaiver = v.waiver?.status === 'active' ? v.waiver : null;
+  const canApprove = !!pending && canAct && currentUserId === pending.ownerAccountId && currentUserId !== pending.createdBy;
+  const isRequester = !!pending && currentUserId === pending.createdBy;
   return (
     <Box xcss={blocking ? blockingCardStyle : cardStyle}>
       <Stack space="space.100">
@@ -144,13 +163,46 @@ function ViolationCard({
             ))}
           </TagGroup>
         )}
-        {v.waiver && (
+        {activeWaiver && (
           <Box xcss={subtleBox}>
-            <Inline space="space.050" alignBlock="center" shouldWrap>
-              <Text>Risk accepted by</Text>
-              <User accountId={v.waiver.ownerAccountId} />
-              <Text>{`until ${v.waiver.expiresOn}: ${v.waiver.reason}`}</Text>
-            </Inline>
+            <Stack space="space.050">
+              <Inline space="space.050" alignBlock="center" shouldWrap>
+                <Lozenge appearance="success">Waiver active</Lozenge>
+                {activeWaiver.createdBy && activeWaiver.createdBy !== activeWaiver.ownerAccountId ? (
+                  <>
+                    <Text>Requested by</Text>
+                    <User accountId={activeWaiver.createdBy} />
+                    <Text>· Approved by</Text>
+                    <User accountId={activeWaiver.ownerAccountId} />
+                  </>
+                ) : (
+                  <>
+                    <Text>Risk accepted by</Text>
+                    <User accountId={activeWaiver.ownerAccountId} />
+                  </>
+                )}
+                <Text>{`· ${expiryLabel(activeWaiver.expiresOn, activeWaiver.daysRemaining)}`}</Text>
+              </Inline>
+              <Text size="small">{activeWaiver.reason}</Text>
+            </Stack>
+          </Box>
+        )}
+        {pending && (
+          <Box xcss={subtleBox}>
+            <Stack space="space.075">
+              <Inline space="space.050" alignBlock="center" shouldWrap>
+                <Lozenge appearance="moved">Pending second approval</Lozenge>
+                <Text>Requested by</Text>
+                <User accountId={pending.createdBy} />
+                <Text>· Waiting for</Text>
+                <User accountId={pending.ownerAccountId} />
+                <Text>{`· ${expiryLabel(pending.expiresOn, pending.daysRemaining)}`}</Text>
+              </Inline>
+              <Text size="small">{pending.reason}</Text>
+              <Text size="small" color="color.text.subtle">
+                The ship gate stays closed until the designated risk owner approves this waiver.
+              </Text>
+            </Stack>
           </Box>
         )}
         {v.note && !v.waiver && <Text size="small" color="color.text.subtle">{v.note}</Text>}
@@ -165,9 +217,19 @@ function ViolationCard({
                   Mark fixed
                 </Button>
               )}
-              {v.status !== 'waived' && (
+              {canApprove && (
+                <Button spacing="compact" appearance="warning" onClick={() => onApproveWaiver(v)} isDisabled={busy}>
+                  Approve waiver
+                </Button>
+              )}
+              {(canApprove || isRequester) && (
+                <Button spacing="compact" appearance="subtle" onClick={() => onDeclineWaiver(v)} isDisabled={busy}>
+                  {isRequester ? 'Cancel request' : 'Decline'}
+                </Button>
+              )}
+              {v.status !== 'waived' && !pending && (
                 <Button spacing="compact" appearance="warning" onClick={() => onAcceptRisk(v)} isDisabled={busy}>
-                  Accept risk
+                  {v.severity === 'block' && twoPartyWaivers ? 'Request waiver' : 'Accept risk'}
                 </Button>
               )}
               {v.status === 'waived' && (
@@ -183,7 +245,20 @@ function ViolationCard({
   );
 }
 
-function WaiverModal({ v, onClose, onSaved }: { v: PanelViolation; onClose: () => void; onSaved: () => void }) {
+function WaiverModal({
+  v,
+  twoPartyWaivers,
+  onClose,
+  onSaved,
+}: {
+  v: PanelViolation;
+  twoPartyWaivers: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const isBlocking = v.severity === 'block';
+  const needsSecondApprover = isBlocking && twoPartyWaivers;
+  const maxDays = isBlocking ? 30 : 180;
   const [owner, setOwner] = useState<string>('');
   const [reason, setReason] = useState('');
   const [expiresOn, setExpiresOn] = useState(isoDay(14));
@@ -214,18 +289,36 @@ function WaiverModal({ v, onClose, onSaved }: { v: PanelViolation; onClose: () =
   return (
     <Modal onClose={onClose} width="medium">
       <ModalHeader>
-        <ModalTitle appearance="warning">{`Accept risk for ${v.ruleKey}`}</ModalTitle>
+        <ModalTitle appearance="warning">
+          {needsSecondApprover ? `Request blocking waiver for ${v.ruleKey}` : `Accept risk for ${v.ruleKey}`}
+        </ModalTitle>
       </ModalHeader>
       <ModalBody>
         <Stack space="space.200">
           <Text>{v.statement}</Text>
-          <Text size="small" color="color.text.subtle">
-            The violation stops blocking the ship gate until the expiry date. When it expires, Proviso reopens it and
-            comments on the issue, mentioning the owner.
-          </Text>
+          {needsSecondApprover ? (
+            <SectionMessage appearance="information" title="Two-party sign-off enabled">
+              <Text>
+                Blocking rules cannot be self-waived. Choose a different risk owner (such as the rule owner or tech lead).
+                The ship gate stays closed until they approve in this panel. For single-user test sandboxes, you can switch
+                this off in Jira settings &gt; Apps &gt; Proviso &gt; Settings.
+              </Text>
+            </SectionMessage>
+          ) : (
+            <Text size="small" color="color.text.subtle">
+              The violation stops blocking the ship gate until the expiry date. When it expires, Proviso reopens it and
+              comments on the issue, mentioning the owner.
+            </Text>
+          )}
           {error && <SectionMessage appearance="error">{error}</SectionMessage>}
           <Stack space="space.050">
-            <UserPicker label="Risk owner" name="owner" isRequired placeholder="Who owns this risk?" onChange={(u) => setOwner((u as { id?: string } | null)?.id ?? '')} />
+            <UserPicker
+              label={needsSecondApprover ? 'Risk owner (approver)' : 'Risk owner'}
+              name="owner"
+              isRequired
+              placeholder={needsSecondApprover ? 'Choose a different person to approve this waiver' : 'Who owns this risk?'}
+              onChange={(u) => setOwner((u as { id?: string } | null)?.id ?? '')}
+            />
             {errors.owner && <ErrorMessage>{errors.owner}</ErrorMessage>}
           </Stack>
           <Stack space="space.050">
@@ -241,8 +334,12 @@ function WaiverModal({ v, onClose, onSaved }: { v: PanelViolation; onClose: () =
               Expires on
               <RequiredAsterisk />
             </Label>
-            <DatePicker id="waiver-expiry" value={expiresOn} minDate={isoDay(0)} maxDate={isoDay(180)} onChange={(d) => setExpiresOn(d)} />
-            {errors.expiresOn ? <ErrorMessage>{errors.expiresOn}</ErrorMessage> : <HelperMessage>At most 180 days.</HelperMessage>}
+            <DatePicker id="waiver-expiry" value={expiresOn} minDate={isoDay(0)} maxDate={isoDay(maxDays)} onChange={(d) => setExpiresOn(d)} />
+            {errors.expiresOn ? (
+              <ErrorMessage>{errors.expiresOn}</ErrorMessage>
+            ) : (
+              <HelperMessage>{isBlocking ? `At most ${maxDays} days for blocking rules.` : `At most ${maxDays} days.`}</HelperMessage>
+            )}
           </Stack>
         </Stack>
       </ModalBody>
@@ -251,7 +348,7 @@ function WaiverModal({ v, onClose, onSaved }: { v: PanelViolation; onClose: () =
           Cancel
         </Button>
         <Button appearance="warning" onClick={submit} isDisabled={saving}>
-          {saving ? 'Saving…' : 'Accept risk'}
+          {saving ? 'Saving…' : needsSecondApprover ? 'Request approval' : 'Accept risk'}
         </Button>
       </ModalFooter>
     </Modal>
@@ -388,9 +485,13 @@ function App() {
           key={v.id}
           v={v}
           canAct={data.canAct}
+          currentUserId={data.currentUserId}
+          twoPartyWaivers={data.twoPartyWaivers}
           busy={busy}
           onMarkFixed={(x) => act('markFixed', { violationId: x.id })}
           onAcceptRisk={(x) => setWaiverFor(x)}
+          onApproveWaiver={(x) => act('approveWaiver', { violationId: x.id })}
+          onDeclineWaiver={(x) => act('declineWaiver', { violationId: x.id })}
           onRevoke={(x) => act('revokeWaiver', { violationId: x.id })}
         />
       ))}
@@ -413,6 +514,7 @@ function App() {
         {waiverFor && (
           <WaiverModal
             v={waiverFor}
+            twoPartyWaivers={data.twoPartyWaivers}
             onClose={() => setWaiverFor(null)}
             onSaved={() => {
               setWaiverFor(null);

@@ -29,7 +29,14 @@ export interface PanelViolation {
   quoteVerified: boolean;
   source: SourceRef;
   ownerAccountIds: string[];
-  waiver: { ownerAccountId: string; reason: string; expiresOn: string } | null;
+  waiver: {
+    ownerAccountId: string;
+    createdBy: string;
+    reason: string;
+    expiresOn: string;
+    status: 'pending' | 'active';
+    daysRemaining: number;
+  } | null;
   firstSeenAt: string;
   scopeReasons: string[];
 }
@@ -65,6 +72,8 @@ export interface PanelData {
   context: PanelContext | null;
   canAct: boolean;
   confirmedRules: number;
+  currentUserId: string;
+  twoPartyWaivers: boolean;
 }
 
 export interface PageRuleView {
@@ -113,6 +122,7 @@ export interface AdminData {
     llmJudgement: boolean;
     model: string;
     teamworkGraph: boolean;
+    twoPartyWaivers: boolean;
     projectKeys: string[];
   };
   models: string[];

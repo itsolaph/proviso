@@ -14,6 +14,8 @@ export interface Settings {
   model: string;
   /** Feature flag: use the Teamwork Graph backend for related context (falls back to local graph). */
   teamworkGraph: boolean;
+  /** Require a second approver (different from the requester) before a blocking waiver opens the ship gate. */
+  twoPartyWaivers: boolean;
   /** Jira project keys to check; empty means all projects. */
   projectKeys: string[];
 }
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   llmJudgement: true,
   model: 'claude-sonnet-4-6',
   teamworkGraph: false,
+  twoPartyWaivers: true,
   projectKeys: [],
 };
 
@@ -45,6 +48,7 @@ export function normaliseSettings(input: unknown): Settings {
     llmJudgement: bool(v.llmJudgement, DEFAULT_SETTINGS.llmJudgement),
     model: typeof v.model === 'string' && ALLOWED_MODELS.includes(v.model) ? v.model : DEFAULT_SETTINGS.model,
     teamworkGraph: bool(v.teamworkGraph, DEFAULT_SETTINGS.teamworkGraph),
+    twoPartyWaivers: bool(v.twoPartyWaivers, DEFAULT_SETTINGS.twoPartyWaivers),
     projectKeys: projects ? projects.slice(0, 50) : DEFAULT_SETTINGS.projectKeys,
   };
 }

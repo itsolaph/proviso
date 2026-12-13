@@ -3,7 +3,7 @@
  */
 import api from '@forge/api';
 import Resolver from '@forge/resolver';
-import { ActionError, acceptRisk, markFixed, revokeWaiver } from '../check/service';
+import { ActionError, acceptRisk, approveWaiver, declineWaiver, markFixed, revokeWaiver } from '../check/service';
 import { ConfluenceClient } from '../confluence/client';
 import { asUser } from '../forge/http';
 import { appDeps } from '../forge/runtime';
@@ -18,7 +18,7 @@ import { PanelData } from '../shared/types';
 import { Envelope, ResolverRequest, envelope, issueFromContext, issuePermissions, requireAccount, siteBaseUrl, str, visiblePages } from './common';
 
 async function loadPanel(req: ResolverRequest, withContext: boolean): Promise<PanelData> {
-  requireAccount(req);
+  const currentUserId = requireAccount(req);
   const { id, key } = issueFromContext(req);
   const user = asUser();
   const perms = await issuePermissions(user, id);
@@ -84,6 +84,9 @@ async function loadPanel(req: ResolverRequest, withContext: boolean): Promise<Pa
     visiblePages: visible,
     context,
     canAct: perms.edit,
+    currentUserId,
+    twoPartyWaivers: settings.twoPartyWaivers,
+    now: deps.now(),
   });
 }
 
@@ -128,7 +131,23 @@ resolver.define('acceptRisk', async (req) =>
     const { id, account } = await requireEdit(req as unknown as ResolverRequest);
     const p = req.payload as Record<string, unknown>;
     const w = await acceptRisk(appDeps(), id, String(str(p.violationId, 300) ?? ''), { ownerAccountId: p.ownerAccountId, reason: p.reason, expiresOn: p.expiresOn }, account);
-    return { waiverId: w.id, expiresOn: w.expiresOn };
+    return { waiverId: w.id, expiresOn: w.expiresOn, status: w.status };
+  }),
+);
+
+resolver.define('approveWaiver', async (req) =>
+  envelope(async () => {
+    const { id, account } = await requireEdit(req as unknown as ResolverRequest);
+    const w = await approveWaiver(appDeps(), id, String(str((req.payload as Record<string, unknown>).violationId, 300) ?? ''), account);
+    return { waiverId: w.id, expiresOn: w.expiresOn, status: w.status };
+  }),
+);
+
+resolver.define('declineWaiver', async (req) =>
+  envelope(async () => {
+    const { id, account } = await requireEdit(req as unknown as ResolverRequest);
+    await declineWaiver(appDeps(), id, String(str((req.payload as Record<string, unknown>).violationId, 300) ?? ''), account);
+    return { ok: true };
   }),
 );
 
