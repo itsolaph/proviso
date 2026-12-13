@@ -47,6 +47,5 @@
 
 ## Remaining submission steps
 
-1. Capture clean screenshots into `docs/img/` and remove screenshot placeholder note in `README.md`.
-2. Record the 3-minute prevention-first demo video following [`docs/demo-script.md`](docs/demo-script.md).
-3. Submit on Devpost before the Codegeist 2026 deadline.
+1. Record the 3-minute prevention-first demo video following [`docs/demo-script.md`](docs/demo-script.md).
+2. Submit on Devpost before the Codegeist 2026 deadline.
