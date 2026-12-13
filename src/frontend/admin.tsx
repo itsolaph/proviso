@@ -246,7 +246,11 @@ function GetStarted({ data, reload }: { data: AdminData; reload: () => Promise<v
             ))}
           </List>
           <Text size="small" color="color.text.subtle">Validator expression (Jira expression):</Text>
-          <CodeBlock language="javascript" text={data.gate.expression} showLineNumbers={false} />
+          <CodeBlock
+            language="javascript"
+            text={data.gate.expression.replace(' ? ', '\n  ? ').replace(' : ', '\n  : ').replaceAll(' + ', '\n  + ')}
+            showLineNumbers={false}
+          />
         </Stack>
       </Box>
 
@@ -271,7 +275,7 @@ function GetStarted({ data, reload }: { data: AdminData; reload: () => Promise<v
           </List>
           <CodeBlock
             language="bash"
-            text="claude mcp add --transport http proviso https://mcp.atlassian.com/forge/a297a4da-dc47-4c2b-b4c8-953ab78301c1"
+            text={'claude mcp add --transport http proviso \\\n  https://mcp.atlassian.com/forge/a297a4da-dc47-4c2b-b4c8-953ab78301c1'}
             showLineNumbers={false}
           />
         </Stack>
