@@ -17,8 +17,9 @@ An Atlassian Forge app for Jira and Confluence, with Rovo and MCP. Codegeist 202
 | TypeScript & unit/integration tests | Verified | `npm run verify` — 10 test suites, 158 tests passing (`tsc`, Vitest + SQLite) |
 | Manifest schema & server-side Forge lint | Verified | `forge lint` (`@forge/cli` 16.1.0) — 0 errors, 0 warnings across 51 files |
 | Runtime & UI Kit webpack bundles | Verified | `npm run build:offline` — backend runtime + `issue-panel`, `byline`, `admin` |
-| Live Forge deployment (`development`) | Verified | Registered, deployed v2.0.0 (`Runs on Atlassian` eligible), installed on Jira + Confluence |
-| Production sharing link, screenshots & video | In progress | Live end-to-end checks & 3-minute walkthrough in [`docs/deploy-checklist.md`](docs/deploy-checklist.md) |
+| Production Forge deployment & sharing | Verified | Deployed v2.0.0 (`Runs on Atlassian` eligible), **Sharing with anyone** active ([Install Proviso](https://developer.atlassian.com/console/install/a297a4da-dc47-4c2b-b4c8-953ab78301c1?signature=AYABeHGPgGSth6o4%2BhuLyfe3HgoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2TEW27OhtHFySUQdbkuOkAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDJ4pC0dKuyVGGNgZjwIBEIA7sz4blCfROku4ovde2xy98qALaTYA9FAQ7f4Rm4%2FJyX1eFP5NjvbAAmV872pBQTb%2FGgIXylhSSAtvmh0AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgF4UPn%2FGEPXqRCe99GKmfCZAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMe6GkP%2B0wqFyexS44AgEQgDu4piNvT0a4T5a2fbU3f72O8IQ6VEavdoC3KcL5Wqb%2FOSdkXWiGEIVcnklX4tTjbUDOK9JE8NwBCIYymQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAdBllY7MtZsUX%2B3NMVsPsuwAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz0vID1nEDsqvcYXekCARCAO5fVO8o7FLzrXOd%2FKe4im8VVvugph7ZwfEWozR%2BCxsk%2F32w41hs8mTM%2F3W2x6Jjf2%2Bnvj95Cqc66udfBAgAAAAAMAAAQAAAAAAAAAAAAAAAAACVzQNcCbDuyX9mVPF6UM6z%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ0A5GTx7vyNE6X4FCHxydu%2BrdMq%2BKlFFhR%2F0rPgwrpupksL0rcem0loaGi9X5pnnjVqL6Duy04ZCW6NyTsLEdmy28%3D&product=jira&product=confluence)) |
+| Live interactive QA (Jira, Confluence, Rovo, MCP, Teamwork Graph) | Verified | Verified live on Jira + Confluence: workflow validator, Forge LLM, two-party waiver guard, Confluence byline, Teamwork Graph, Rovo Agent (`check_plan`/`explain_issue`), and Claude Code OAuth 2.1 MCP |
+| Screenshots & 3-minute demo video | Pending recording | Script in [`docs/demo-script.md`](docs/demo-script.md) |
 
 > Screenshot placeholders (captured during live site verification):
 > `docs/img/claude-code-mcp.png` (Claude Code calling `check_plan` with verdict receipt),
@@ -84,7 +85,7 @@ to the work at the moment it matters: when the work is planned, when it changes,
 
 ## Setup for judges (about 2 minutes)
 
-1. **Install** Proviso from the installation link: `<installation link, added after deployment>`. Choose your
+1. **Install** Proviso from the [official installation link](https://developer.atlassian.com/console/install/a297a4da-dc47-4c2b-b4c8-953ab78301c1?signature=AYABeHGPgGSth6o4%2BhuLyfe3HgoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2TEW27OhtHFySUQdbkuOkAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDJ4pC0dKuyVGGNgZjwIBEIA7sz4blCfROku4ovde2xy98qALaTYA9FAQ7f4Rm4%2FJyX1eFP5NjvbAAmV872pBQTb%2FGgIXylhSSAtvmh0AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgF4UPn%2FGEPXqRCe99GKmfCZAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMe6GkP%2B0wqFyexS44AgEQgDu4piNvT0a4T5a2fbU3f72O8IQ6VEavdoC3KcL5Wqb%2FOSdkXWiGEIVcnklX4tTjbUDOK9JE8NwBCIYymQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAdBllY7MtZsUX%2B3NMVsPsuwAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz0vID1nEDsqvcYXekCARCAO5fVO8o7FLzrXOd%2FKe4im8VVvugph7ZwfEWozR%2BCxsk%2F32w41hs8mTM%2F3W2x6Jjf2%2Bnvj95Cqc66udfBAgAAAAAMAAAQAAAAAAAAAAAAAAAAACVzQNcCbDuyX9mVPF6UM6z%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ0A5GTx7vyNE6X4FCHxydu%2BrdMq%2BKlFFhR%2F0rPgwrpupksL0rcem0loaGi9X5pnnjVqL6Duy04ZCW6NyTsLEdmy28%3D&product=jira&product=confluence) (installs on Jira and connects to Confluence). Choose your
    Jira site. Proviso also uses Confluence on the same site. If Confluence is not connected automatically, connect
    it in Atlassian Administration > Apps > Sites > (your site) > Connected apps > Proviso.
 2. **Create the sample workspace.** In Jira, open **Settings (gear) > Apps > Proviso** and click
@@ -234,10 +235,10 @@ flowchart LR
 
 ## Limits and known gaps
 
-- **Live end-to-end QA & production sharing in progress.** Proviso v2.0.0 is registered, server-linted (0 errors,
-  0 warnings), eligible for Runs on Atlassian, deployed to `development`, and installed on both Jira and Confluence.
-  The remaining 17 live interactive checks, screenshots, demo video, and production sharing link are tracked in
-  [`docs/deploy-checklist.md`](docs/deploy-checklist.md).
+- **Screenshots & demo video pending recording.** Core functionality, production deployment (v2.0.0, Runs on
+  Atlassian eligible), external Sharing installation link, Forge LLM judgement, Jira workflow validator, two-party
+  waiver guard, Confluence byline, Teamwork Graph, Rovo Agent, and Claude Code MCP are verified live. Clean
+  screenshots and the 3-minute walkthrough video are the final items before submission.
 - **Multi-product apps are a Forge Preview feature.** The docs do not say whether events from the optional product
   (Confluence) reach the app. Proviso works either way: the hourly rescan, "Extract now" in the byline, "Rescan
   labelled pages" in the admin page, and the seeder's direct extraction all cover it.
@@ -246,8 +247,9 @@ flowchart LR
   click away.
 - **Workflow automation is best effort.** The docs do not say whether a Forge app may call the workflow bulk-update
   API. If it is refused, or the workflow is shared or read-only, the seeder and admin page show the manual steps.
-- **Teamwork Graph is unverified live.** Field selections on the curated query unions are not documented, so the
-  backend queries in two tiers and falls back to the local graph. The scopes require an org admin at install.
+- **Teamwork Graph is Preview / EAP.** Verified live on Jira + Confluence (`Teamwork Graph (Preview)` badge with
+  page owners and linked pages); external PR link fields fall back cleanly to count-only or the local Jira/Confluence
+  graph if unavailable on a site. Installing Teamwork Graph scopes requires an org admin.
 - **External MCP access is EAP.** A site admin must expose the tools. Remote calls without an app consent entry
   read as the app, with an explicit per-user permission check. That check needs the app to be allowed to check
   other users' permissions; if it is not, the tool answers "not found or no permission" rather than leaking data.

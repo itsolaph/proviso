@@ -28,19 +28,25 @@
 - `npm run lint:offline`: manifest valid; 0 errors, 0 warnings across 51 files.
 - `npm run build:offline`: runtime + `issue-panel`, `byline`, and `admin` UI Kit bundles OK.
 
-## Live deployment status (`development`)
+## Live deployment & verification status
 
+- **Repository:** https://github.com/itsolaph/proviso (MIT, anonymous `olaph`, full history audited clean)
 - **Registered:** `ari:cloud:ecosystem::app/a297a4da-dc47-4c2b-b4c8-953ab78301c1` (`@forge/cli` 16.1.0).
 - **Server-side lint:** `forge lint` — `No issues found.` (including `app.rovo` and `read:label:confluence`).
-- **Deployed:** `forge deploy -e development` succeeded (v2.0.0, **Runs on Atlassian** eligible).
-- **Installed:** Installed cleanly on both Jira (required) and Confluence (optional) with all 19 scopes (including Teamwork Graph).
+- **Production deployed:** `forge deploy -e production` succeeded (v2.0.0, **Runs on Atlassian** eligible).
+- **Distribution sharing:** **Sharing with anyone** enabled (`Jira` + `Confluence`); official installation link added to `README.md`.
+- **Verified live end-to-end:**
+  - Sample workspace (7/7 steps automatic, including workflow validator installation on `Done`).
+  - Forge LLM judgement with exact verbatim evidence citations from work items.
+  - Deterministic Jira expression ship gate blocking transitions into `Done` (`HTTP 400`).
+  - Two-party waiver governance refusing self-waiving on blocking rules (max 30 days).
+  - Confluence byline displaying enforced rules, violation counts, and wrapped quotes.
+  - Teamwork Graph (`Teamwork Graph (Preview)`) active with zero fallback errors.
+  - Rovo Agent (`Proviso`) answering `explain_issue` and `check_plan` with deterministic `Receipt` IDs and Confluence Smart Links.
+  - External MCP (`rovo:mcp`) verified live from Claude Code over OAuth 2.1 (`check_plan` + `get_rules`).
 
-## Remaining live steps
+## Remaining submission steps
 
-See [`docs/deploy-checklist.md`](docs/deploy-checklist.md):
-
-1. Open Proviso Admin in Jira and click **Create sample workspace**, then walk through the 17 live verification checks
-   (including two-party waiver flow, workflow validator gate, Rovo agent, and Claude Code MCP `check_plan`).
-2. Capture screenshots (`docs/img/`) and record the 3-minute prevention-first demo video ([`docs/demo-script.md`](docs/demo-script.md)).
-3. `npx forge deploy -e production`, enable **Sharing** in Developer Console, paste the installation link into `README.md`,
-   and submit on Devpost before the Codegeist 2026 deadline.
+1. Capture clean screenshots into `docs/img/` and remove screenshot placeholder note in `README.md`.
+2. Record the 3-minute prevention-first demo video following [`docs/demo-script.md`](docs/demo-script.md).
+3. Submit on Devpost before the Codegeist 2026 deadline.
