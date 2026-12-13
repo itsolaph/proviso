@@ -20,7 +20,7 @@ An Atlassian Forge app for Jira and Confluence, with Rovo and MCP. Codegeist 202
 | Production Forge deployment & sharing | Verified | Deployed (`Runs on Atlassian` eligible), **Sharing with anyone** active ([Install Proviso](https://developer.atlassian.com/console/install/a297a4da-dc47-4c2b-b4c8-953ab78301c1?signature=AYABeHGPgGSth6o4%2BhuLyfe3HgoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2TEW27OhtHFySUQdbkuOkAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDJ4pC0dKuyVGGNgZjwIBEIA7sz4blCfROku4ovde2xy98qALaTYA9FAQ7f4Rm4%2FJyX1eFP5NjvbAAmV872pBQTb%2FGgIXylhSSAtvmh0AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgF4UPn%2FGEPXqRCe99GKmfCZAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMe6GkP%2B0wqFyexS44AgEQgDu4piNvT0a4T5a2fbU3f72O8IQ6VEavdoC3KcL5Wqb%2FOSdkXWiGEIVcnklX4tTjbUDOK9JE8NwBCIYymQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAdBllY7MtZsUX%2B3NMVsPsuwAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz0vID1nEDsqvcYXekCARCAO5fVO8o7FLzrXOd%2FKe4im8VVvugph7ZwfEWozR%2BCxsk%2F32w41hs8mTM%2F3W2x6Jjf2%2Bnvj95Cqc66udfBAgAAAAAMAAAQAAAAAAAAAAAAAAAAACVzQNcCbDuyX9mVPF6UM6z%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ0A5GTx7vyNE6X4FCHxydu%2BrdMq%2BKlFFhR%2F0rPgwrpupksL0rcem0loaGi9X5pnnjVqL6Duy04ZCW6NyTsLEdmy28%3D&product=jira&product=confluence)) |
 | Live interactive QA (Jira, Confluence, Rovo, MCP, Teamwork Graph) | Verified | Verified live on Jira + Confluence: workflow validator, Forge LLM, two-party waiver guard, Confluence byline, Teamwork Graph, Rovo Agent (`check_plan`/`explain_issue`), and Claude Code OAuth 2.1 MCP |
 | Live screenshots | Verified | Embedded below (`docs/img/`) from live Atlassian Cloud sites |
-| 3-minute demo video | Pending recording | Script in [`docs/demo-script.md`](docs/demo-script.md) |
+| 3-minute demo video | Verified | [Watch 2:50 walkthrough on YouTube](https://youtu.be/AUQQRBkXOOc) (script in [`docs/demo-script.md`](docs/demo-script.md)) |
 
 ## Screenshots (live Atlassian Cloud)
 
@@ -256,9 +256,6 @@ flowchart LR
 
 ## Limits and known gaps
 
-- **3-minute demo video pending recording.** Core functionality, production deployment (Runs on Atlassian eligible),
-  external Sharing installation link, live screenshots (`docs/img/`), Forge LLM judgement, Jira workflow validator,
-  two-party waiver guard, Confluence byline, Teamwork Graph, Rovo Agent, and Claude Code MCP are verified live.
 - **Multi-product apps are a Forge Preview feature.** The docs do not say whether events from the optional product
   (Confluence) reach the app. Proviso works either way: the hourly rescan, "Extract now" in the byline, "Rescan
   labelled pages" in the admin page, and the seeder's direct extraction all cover it.
