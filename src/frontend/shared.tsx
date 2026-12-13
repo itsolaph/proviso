@@ -2,7 +2,7 @@
  * Shared UI Kit helpers for Proviso frontends.
  */
 import React from 'react';
-import { Box, Inline, Lozenge, Text, xcss } from '@forge/react';
+import { Box, Em, Inline, Lozenge, Text, xcss } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import type { Severity, ViolationStatus, RuleStatus } from '../shared/types';
 
@@ -130,7 +130,9 @@ export const shieldNeutralStyle = xcss({
 export function Quote({ children }: { children: string }) {
   return (
     <Box xcss={quoteStyle}>
-      <Text as="em">“{children}”</Text>
+      <Text>
+        <Em>{`“${children}”`}</Em>
+      </Text>
     </Box>
   );
 }

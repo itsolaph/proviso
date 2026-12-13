@@ -8,6 +8,7 @@ import ForgeReconciler, {
   Button,
   ButtonGroup,
   DatePicker,
+  Em,
   EmptyState,
   ErrorMessage,
   Heading,
@@ -154,7 +155,9 @@ function ViolationCard({
         </KeyValue>
         {v.evidence && (
           <KeyValue label="In this issue">
-            <Text as="em">{`“${v.evidence}”`}</Text>
+            <Text>
+              <Em>{`“${v.evidence}”`}</Em>
+            </Text>
           </KeyValue>
         )}
         {v.source.restricted ? (

@@ -24,7 +24,7 @@ claude mcp add --transport http proviso https://mcp.atlassian.com/forge/<appId>
 ```
 
 For other clients, add an HTTP MCP server with the same URL. A site admin must first expose the tools:
-Atlassian Administration > Apps > Sites > (your site) > Connected apps > Proviso > Tools.
+Atlassian Administration > Apps > Sites > (your site) > Connected apps > Proviso > View app details > Tools > Enable tools.
 Tools run with your own Jira and Confluence permissions.
 
 ## Tools

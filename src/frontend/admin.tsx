@@ -262,8 +262,8 @@ function GetStarted({ data, reload }: { data: AdminData; reload: () => Promise<v
           </Text>
           <List type="ordered">
             <ListItem>
-              In Atlassian Administration &gt; Apps &gt; Sites &gt; (your site) &gt; Connected apps &gt; Proviso &gt; Tools,
-              enable check_plan, get_rules and explain_issue.
+              In Atlassian Administration &gt; Apps &gt; Sites &gt; (your site) &gt; Connected apps &gt; Proviso &gt; View
+              app details &gt; Tools, click Enable tools (Expose tools to MCP-compatible apps).
             </ListItem>
             <ListItem>
               Add the Forge MCP server in your coding agent and load skill.md from the Proviso repository.

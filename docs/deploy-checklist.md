@@ -55,7 +55,7 @@ Installing with Teamwork Graph scopes needs an organization admin.
 ## 4. External MCP (Claude Code, Cursor)
 
 1. As a site or org admin: **Atlassian Administration > Apps > Sites > (site) > Connected apps > Proviso > View app
-   details > Tools**. Turn on `check_plan`, `get_rules` and `explain_issue`.
+   details > Tools**. Click **Enable tools** (*Expose tools to MCP-compatible apps*).
 2. App id: the UUID after `ari:cloud:ecosystem::app/` in `manifest.yml`.
 3. `claude mcp add --transport http proviso https://mcp.atlassian.com/forge/<appId>`, then `/mcp` in Claude Code to
    complete OAuth and pick the site.
